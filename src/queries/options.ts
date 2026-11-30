@@ -49,6 +49,8 @@ export const queryOptionFactories = {
     queryOptions({
       queryKey: queryKeys.schools,
       queryFn: ({ signal }) => fetchSchools(signal),
+      staleTime: Infinity,
+      refetchOnWindowFocus: false,
     }),
 
   tracks: () =>

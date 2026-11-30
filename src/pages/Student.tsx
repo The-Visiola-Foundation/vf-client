@@ -2,7 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type React
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import type { School, Student } from '../types/mis';
-import { useSaveStudentSection, useSchools, useTracks, useUpdateStudent } from '../queries/useRegister';
+import { useSaveStudentSection, useSchools, useUpdateStudent } from '../queries/useRegister';
 import type {
   AscgParticipationPayload,
   AscgProfilePayload,
@@ -897,7 +897,6 @@ export function StudentPage({ studentId: explicitId }: { studentId?: string }) {
   const id = explicitId ?? pathId ?? '';
 
   const schools = useSchools();
-  const tracks = useTracks()
 
   // Memoised so the options array keeps the same identity between renders.
   // Must stay above the early returns below (hooks cannot be called conditionally).
