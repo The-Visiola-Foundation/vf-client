@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import type { School, Student } from '../types/mis';
@@ -118,6 +118,63 @@ function consentLabel(value: boolean | null | undefined) {
   if (value === true) return 'Recorded';
   if (value === false) return 'Not given';
   return 'Not recorded';
+}
+
+/**
+ * Turns whatever the schools query returns into a clean School[].
+ * The /schools endpoint responds with `{ json: [School[], count] }`, and depending on
+ * how the request layer unwraps it, `data` may be the envelope, the `[School[], count]`
+ * tuple, or the plain array. Anything without a string id is dropped so the dropdown
+ * can never render blank options.
+ */
+function normalizeSchools(raw: unknown): School[] {
+  let value: unknown = raw;
+
+  // Unwrap envelopes like { json: ... } or { data: ... }
+  for (let i = 0; i < 3; i++) {
+    if (value && typeof value === 'object' && !Array.isArray(value)) {
+      const obj = value as Record<string, unknown>;
+      if ('json' in obj) value = obj.json;
+      else if ('data' in obj) value = obj.data;
+      else break;
+    }
+  }
+
+  // Unwrap the [items, count] tuple
+  if (Array.isArray(value) && Array.isArray(value[0])) {
+    value = value[0];
+  }
+
+  return Array.isArray(value)
+    ? (value as School[]).filter((s) => s && typeof s.id === 'string')
+    : [];
+}
+
+/**
+ * Works out which school id a saved record points at, so the edit form can preselect it.
+ * Tries `schoolId`, then a nested `school.id`, then matches `schoolName` against the school list.
+ */
+function resolveSchoolId(raw: Record<string, unknown>, schools: School[]): string {
+  if (typeof raw.schoolId === 'string' && raw.schoolId) return raw.schoolId;
+
+  const nested = raw.school;
+  if (nested && typeof nested === 'object') {
+    const nestedId = (nested as { id?: unknown }).id;
+    if (typeof nestedId === 'string' && nestedId) return nestedId;
+  }
+
+  const name =
+    typeof raw.schoolName === 'string'
+      ? raw.schoolName
+      : typeof nested === 'string'
+        ? nested
+        : null;
+  if (name) {
+    const match = schools.find((s) => s.school === name);
+    if (match) return match.id;
+  }
+
+  return '';
 }
 
 
@@ -324,13 +381,18 @@ function ModalShell({
 }) {
   const titleId = useId();
 
+  // Keep the latest onClose in a ref so the key listener is attached once,
+  // not torn down and re-added on every parent render.
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') onCloseRef.current();
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  }, []);
 
   return (
     <div
@@ -549,10 +611,18 @@ function SectionFormModal({
 
   const existingValues: Record<string, unknown> = (() => {
     switch (type) {
-      case 'ascg-profile':
-        return student.ascgProfile ? { ...student.ascgProfile } : {};
+      case 'ascg-profile': {
+        const profile = student.ascgProfile
+          ? ({ ...student.ascgProfile } as Record<string, unknown>)
+          : {};
+        return { ...profile, schoolId: resolveSchoolId(profile, schools) };
+      }
       case 'cbc-profile':
         return student.cbcProfile ? { ...student.cbcProfile } : {};
+      case 'ascg-participation': {
+        const raw = record?.raw ?? {};
+        return { ...raw, schoolId: resolveSchoolId(raw, schools) };
+      }
       default:
         return record?.raw ?? {};
     }
@@ -829,6 +899,10 @@ export function StudentPage({ studentId: explicitId }: { studentId?: string }) {
   const schools = useSchools();
   const tracks = useTracks()
 
+  // Memoised so the options array keeps the same identity between renders.
+  // Must stay above the early returns below (hooks cannot be called conditionally).
+  const schoolOptions = useMemo(() => normalizeSchools(schools.data), [schools.data]);
+
   const [editor, setEditor] = useState<{
     type: EditorType;
     record?: ParticipationRecord;
@@ -923,40 +997,6 @@ export function StudentPage({ studentId: explicitId }: { studentId?: string }) {
   }
 
   const student = query.data as Student;
-  // The /schools endpoint returns { json: [School[], count] } — extract the schools array.
-  const raw = schools.data;
-  const schoolOptions: School[] = (() => {
-    if (Array.isArray(raw)) return raw as School[];
-    if (raw && typeof raw === 'object') {
-      // Handle { json: [School[], count] } or { json: [School, ...] }
-      const jsonVal = (raw as { json: unknown }).json;
-      if (Array.isArray(jsonVal)) {
-        if (jsonVal.length > 0 && Array.isArray(jsonVal[0])) {
-          return jsonVal[0] as School[];
-        }
-        return jsonVal as School[];
-      }
-      // Handle { data: { json: [...] } } — executeRequest may unwrap a data envelope
-      const dataVal = (raw as { data: unknown }).data;
-      if (Array.isArray(dataVal)) {
-        if (dataVal.length > 0 && Array.isArray(dataVal[0])) {
-          return dataVal[0] as School[];
-        }
-        return dataVal as School[];
-      }
-      // Handle { data: { json: [...] } } where data is an object
-      if (dataVal && typeof dataVal === 'object' && 'json' in dataVal) {
-        const innerJson = (dataVal as { json: unknown }).json;
-        if (Array.isArray(innerJson)) {
-          if (innerJson.length > 0 && Array.isArray(innerJson[0])) {
-            return innerJson[0] as School[];
-          }
-          return innerJson as School[];
-        }
-      }
-    }
-    return [];
-  })();
   const consent = (student.consent ?? null) as boolean | null;
   const displayName =
     [student.firstName, student.lastName].filter(Boolean).join(' ') ||
@@ -1276,7 +1316,7 @@ export function StudentPage({ studentId: explicitId }: { studentId?: string }) {
           type={editor.type}
           student={student}
           record={editor.record}
-          schools={schoolOptions as School[]}
+          schools={schoolOptions}
           onClose={closeEditor}
         />
       )}
