@@ -77,7 +77,7 @@ export function useCreateCbcGraduate() {
   return useMutation({
     mutationFn: (input: NewCbcGraduate) => createCbcGraduate(input),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: queryKeys.cbcGraduates() });
+      qc.invalidateQueries({ queryKey: queryKeys.cbcGraduates });
       qc.invalidateQueries({ queryKey: queryKeys.cbcSummary() });
     },
   });
@@ -90,7 +90,7 @@ export function usePatchCbcGraduate() {
     mutationFn: (vars: { id: string; patch: CbcGraduatePatch }) =>
       patchCbcGraduate(vars.id, vars.patch),
     onSuccess: (_data: CbcGraduate) => {
-      qc.invalidateQueries({ queryKey: queryKeys.cbcGraduates() });
+      qc.invalidateQueries({ queryKey: queryKeys.cbcGraduates });
       qc.invalidateQueries({ queryKey: queryKeys.cbcSummary() });
     },
   });
