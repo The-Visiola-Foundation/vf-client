@@ -11,6 +11,7 @@ import type {
   ScParticipationPayload,
 } from '../lib/api';
 import { queryOptionFactories } from '../queries/options';
+import { queryKeys } from '../queries/keys';
 import { ageOf, fmt } from '../lib/format';
 import { Eyebrow, Grid4, Heading, PageTitle } from '../components/ui/layout';
 import { Blank, Card, Kpi, Notice } from '../components/ui/primitives';
@@ -888,20 +889,70 @@ export function StudentPage({ studentId: explicitId }: { studentId?: string }) {
     );
   }
 
+  if (schools.isError) {
+    return (
+      <>
+        {eyebrow}
+        <PageTitle>Student details</PageTitle>
+        <Notice variant="err" title="Schools unavailable">
+          <p>
+            {schools.error instanceof Error && schools.error.message
+              ? schools.error.message
+              : 'The list of schools could not be loaded.'}
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              schools.refetch();
+              queryClient.invalidateQueries({ queryKey: queryKeys.schools });
+            }}
+            className="mt-4 rounded-[7px] border border-line-2 bg-card px-3 py-2 text-[12px] font-semibold text-ink"
+          >
+            Retry
+          </button>
+        </Notice>
+        <button
+          type="button"
+          onClick={() => navigate({ pathname: '/register', search: location.search })}
+          className="mt-4 rounded-[7px] border border-line-2 bg-card px-3 py-2 text-[12px] font-semibold text-ink"
+        >
+          ← Back to register
+        </button>
+      </>
+    );
+  }
+
   const student = query.data as Student;
   // The /schools endpoint returns { json: [School[], count] } — extract the schools array.
   const raw = schools.data;
   const schoolOptions: School[] = (() => {
     if (Array.isArray(raw)) return raw as School[];
-    if (raw && typeof raw === 'object' && 'json' in raw) {
+    if (raw && typeof raw === 'object') {
+      // Handle { json: [School[], count] } or { json: [School, ...] }
       const jsonVal = (raw as { json: unknown }).json;
       if (Array.isArray(jsonVal)) {
-        // Handle [School[], count] tuple
         if (jsonVal.length > 0 && Array.isArray(jsonVal[0])) {
           return jsonVal[0] as School[];
         }
-        // Handle [School, School, ...] direct array
         return jsonVal as School[];
+      }
+      // Handle { data: { json: [...] } } — executeRequest may unwrap a data envelope
+      const dataVal = (raw as { data: unknown }).data;
+      if (Array.isArray(dataVal)) {
+        if (dataVal.length > 0 && Array.isArray(dataVal[0])) {
+          return dataVal[0] as School[];
+        }
+        return dataVal as School[];
+      }
+      // Handle { data: { json: [...] } } where data is an object
+      if (dataVal && typeof dataVal === 'object' && 'json' in dataVal) {
+        const innerJson = (dataVal as { json: unknown }).json;
+        if (Array.isArray(innerJson)) {
+          if (innerJson.length > 0 && Array.isArray(innerJson[0])) {
+            return innerJson[0] as School[];
+          }
+          return innerJson as School[];
+        }
       }
     }
     return [];
