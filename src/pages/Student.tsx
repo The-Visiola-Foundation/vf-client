@@ -889,7 +889,10 @@ export function StudentPage({ studentId: explicitId }: { studentId?: string }) {
   }
 
   const student = query.data as Student;
-  const schoolOptions = schools.data;
+  // The /schools endpoint returns { json: School[], ... } — extract the array.
+  const schoolOptions = Array.isArray(schools.data)
+    ? schools.data
+    : ((schools.data as unknown as { json?: School[] })?.json ?? []);
   const consent = (student.consent ?? null) as boolean | null;
   const displayName =
     [student.firstName, student.lastName].filter(Boolean).join(' ') ||
