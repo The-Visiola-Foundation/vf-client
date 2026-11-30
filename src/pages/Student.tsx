@@ -889,10 +889,23 @@ export function StudentPage({ studentId: explicitId }: { studentId?: string }) {
   }
 
   const student = query.data as Student;
-  // The /schools endpoint returns { json: School[], ... } — extract the array.
-  const schoolOptions = Array.isArray(schools.data)
-    ? schools.data
-    : ((schools.data as unknown as { json?: School[] })?.json ?? []);
+  // The /schools endpoint returns { json: [School[], count] } — extract the schools array.
+  const raw = schools.data;
+  const schoolOptions: School[] = (() => {
+    if (Array.isArray(raw)) return raw as School[];
+    if (raw && typeof raw === 'object' && 'json' in raw) {
+      const jsonVal = (raw as { json: unknown }).json;
+      if (Array.isArray(jsonVal)) {
+        // Handle [School[], count] tuple
+        if (jsonVal.length > 0 && Array.isArray(jsonVal[0])) {
+          return jsonVal[0] as School[];
+        }
+        // Handle [School, School, ...] direct array
+        return jsonVal as School[];
+      }
+    }
+    return [];
+  })();
   const consent = (student.consent ?? null) as boolean | null;
   const displayName =
     [student.firstName, student.lastName].filter(Boolean).join(' ') ||
