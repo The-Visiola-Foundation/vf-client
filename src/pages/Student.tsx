@@ -1,8 +1,8 @@
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import type { Student } from '../types/mis';
-import { useSaveStudentSection, useSchools, useUpdateStudent } from '../queries/useRegister';
+import type { School, Student } from '../types/mis';
+import { useSaveStudentSection, useSchools, useTracks, useUpdateStudent } from '../queries/useRegister';
 import type {
   AscgParticipationPayload,
   AscgProfilePayload,
@@ -53,10 +53,6 @@ interface FormField {
   options?: string[];
 }
 
-interface SchoolOption {
-  id: string;
-  name: string;
-}
 
 type ConsentChoice = 'unknown' | 'yes' | 'no';
 
@@ -123,30 +119,6 @@ function consentLabel(value: boolean | null | undefined) {
   return 'Not recorded';
 }
 
-/**
- * Normalises the useSchools() result into { id, name } options.
- * Accepts `name`, `schoolName` or `school` for the display name.
- * Adjust here if your hook returns a different shape.
- */
-function toSchoolOptions(data: unknown): SchoolOption[] {
-  const items = Array.isArray(data) ? data : data ? [data] : [];
-
-  return items
-    .map((item) => {
-      if (!item || typeof item !== 'object') return null;
-      const outer = item as Record<string, unknown>;
-      const row =
-        outer.json && typeof outer.json === 'object'
-          ? (outer.json as Record<string, unknown>)
-          : outer;
-      return {
-        id: String(row.id ?? ''),
-        name: String(row.name ?? row.schoolName ?? row.school ?? ''),
-      };
-    })
-    .filter((school): school is SchoolOption => Boolean(school?.id && school.name))
-    .sort((a, b) => a.name.localeCompare(b.name));
-}
 
 function getProgramBadgeClass(program: string) {
   switch (program) {
@@ -316,7 +288,7 @@ const sectionFields: Record<SectionEditorType, FormField[]> = {
   ],
   'ascg-participation': [
     { name: 'schoolId', label: 'School', type: 'school' },
-    { name: 'type', label: 'Type', options: ['ASCG', 'CBC', 'SC', 'OUTREACH'] },
+    { name: 'class', label: 'Class' },
     { name: 'year', label: 'Year', type: 'number' },
   ],
   'cbc-participation': [
@@ -566,7 +538,7 @@ function SectionFormModal({
   type: SectionEditorType;
   student: Student;
   record?: ParticipationRecord;
-  schools: SchoolOption[];
+  schools: School[];
   /** `saved` is true only after a successful save. */
   onClose: (saved: boolean) => void;
 }) {
@@ -674,7 +646,7 @@ function SectionFormModal({
         }
         case 'cbc-profile': {
           const payload: CbcProfilePayload = {
-            school: optionalString('school'),
+            // school: optionalString('school'),
             priorTechEducation: optionalString('priorTechEducation'),
             priorTechExperience: optionalString('priorTechExperience'),
             track: optionalString('track'),
@@ -694,6 +666,7 @@ function SectionFormModal({
           const payload: AscgParticipationPayload = {
             schoolId: optionalString('schoolId')!,
             type: optionalString('type'),
+            class: optionalString('class'),
             year: year!,
           };
           await saveSection.mutateAsync({ type, studentId: student.id, recordId, payload });
@@ -784,7 +757,7 @@ function SectionFormModal({
                         )}
                         {schools.map((s) => (
                           <option key={s.id} value={s.id}>
-                            {s.name}
+                            {s.school}
                           </option>
                         ))}
                       </select>
@@ -853,6 +826,7 @@ export function StudentPage({ studentId: explicitId }: { studentId?: string }) {
   const id = explicitId ?? pathId ?? '';
 
   const schools = useSchools();
+  const tracks = useTracks()
 
   const [editor, setEditor] = useState<{
     type: EditorType;
@@ -915,7 +889,7 @@ export function StudentPage({ studentId: explicitId }: { studentId?: string }) {
   }
 
   const student = query.data as Student;
-  const schoolOptions = toSchoolOptions(schools.data);
+  const schoolOptions = schools.data;
   const consent = (student.consent ?? null) as boolean | null;
   const displayName =
     [student.firstName, student.lastName].filter(Boolean).join(' ') ||
@@ -947,48 +921,48 @@ export function StudentPage({ studentId: explicitId }: { studentId?: string }) {
 
   const familyInfo = ascg
     ? [
-        {
-          label: 'Father name',
-          value: [ascg.fatherFirstName, ascg.fatherLastName].filter(Boolean).join(' '),
-        },
-        { label: 'Father phone', value: ascg.fatherPhone },
-        { label: 'Father education', value: ascg.fatherEducation },
-        {
-          label: 'Mother name',
-          value: [ascg.motherFirstName, ascg.motherLastName].filter(Boolean).join(' '),
-        },
-        { label: 'Mother phone', value: ascg.motherPhone },
-        { label: 'Mother education', value: ascg.motherEducation },
-        { label: 'Brothers', value: ascg.numberOfBrothers },
-        { label: 'Sisters', value: ascg.numberOfSisters },
-        { label: 'Position in family', value: ascg.positionInFamily },
-        { label: 'Parental consent', value: ascg.parentalConsent },
-      ]
+      {
+        label: 'Father name',
+        value: [ascg.fatherFirstName, ascg.fatherLastName].filter(Boolean).join(' '),
+      },
+      { label: 'Father phone', value: ascg.fatherPhone },
+      { label: 'Father education', value: ascg.fatherEducation },
+      {
+        label: 'Mother name',
+        value: [ascg.motherFirstName, ascg.motherLastName].filter(Boolean).join(' '),
+      },
+      { label: 'Mother phone', value: ascg.motherPhone },
+      { label: 'Mother education', value: ascg.motherEducation },
+      { label: 'Brothers', value: ascg.numberOfBrothers },
+      { label: 'Sisters', value: ascg.numberOfSisters },
+      { label: 'Position in family', value: ascg.positionInFamily },
+      { label: 'Parental consent', value: ascg.parentalConsent },
+    ]
     : [];
 
   const academicInfo = ascg
     ? [
-        { label: 'Specialization', value: ascg.specialization },
-        { label: 'Favourite subject', value: ascg.favouriteSubject },
-        { label: 'Most difficult subject', value: ascg.mostDifficultSubject },
-        { label: 'Career aspiration 1', value: ascg.careerChoice1 },
-        { label: 'Career aspiration 2', value: ascg.careerChoice2 },
-      ]
+      { label: 'Specialization', value: ascg.specialization },
+      { label: 'Favourite subject', value: ascg.favouriteSubject },
+      { label: 'Most difficult subject', value: ascg.mostDifficultSubject },
+      { label: 'Career aspiration 1', value: ascg.careerChoice1 },
+      { label: 'Career aspiration 2', value: ascg.careerChoice2 },
+    ]
     : [];
 
   const cbcInfo = cbc
     ? [
-        { label: 'School', value: cbc.school },
-        { label: 'Completed programme', value: cbc.completedProgram },
-        { label: 'Prior technology education', value: cbc.priorTechEducation },
-        { label: 'Prior technology experience', value: cbc.priorTechExperience },
-        { label: 'Technology engagement level', value: cbc.techEngagementLevel },
-        { label: 'Outcome at 6 months', value: cbc.outcomeAt6Months },
-        { label: 'Outcome at 12 months', value: cbc.outcomeAt12Months },
-        { label: 'Current role title', value: cbc.roleTitle },
-        { label: 'Company or employer', value: cbc.company },
-        { label: 'Industry', value: cbc.industry },
-      ]
+      { label: 'School', value: cbc.school },
+      { label: 'Completed programme', value: cbc.completedProgram },
+      { label: 'Prior technology education', value: cbc.priorTechEducation },
+      { label: 'Prior technology experience', value: cbc.priorTechExperience },
+      { label: 'Technology engagement level', value: cbc.techEngagementLevel },
+      { label: 'Outcome at 6 months', value: cbc.outcomeAt6Months },
+      { label: 'Outcome at 12 months', value: cbc.outcomeAt12Months },
+      { label: 'Current role title', value: cbc.roleTitle },
+      { label: 'Company or employer', value: cbc.company },
+      { label: 'Industry', value: cbc.industry },
+    ]
     : [];
 
   const groupedParticipations = {
@@ -1235,7 +1209,7 @@ export function StudentPage({ studentId: explicitId }: { studentId?: string }) {
           type={editor.type}
           student={student}
           record={editor.record}
-          schools={schoolOptions}
+          schools={schoolOptions as School[]}
           onClose={closeEditor}
         />
       )}

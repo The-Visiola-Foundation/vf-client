@@ -42,7 +42,7 @@ export interface AscgProfilePayload {
 }
 
 export interface CbcProfilePayload {
-  school?: Nullable<string>;
+  // school?: Nullable<string>;
   priorTechEducation?: Nullable<string>;
   priorTechExperience?: Nullable<string>;
   track?: Nullable<string>;
@@ -59,6 +59,7 @@ export interface CbcProfilePayload {
 export interface AscgParticipationPayload {
   schoolId: string;
   type?: Nullable<string>;
+  class?: Nullable<string>;
   year: number;
 }
 
