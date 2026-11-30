@@ -14,8 +14,8 @@ import {
 import { BarChart, LineChart, StackBar } from '../components/ui/charts';
 import { Table, TableWrap, Td, TdNum, Th, Tr } from '../components/ui/table';
 
-const parsePercent = (value: string | number | undefined | null) =>
-  Number(String(value ?? '0').replace(/%/g, ''));
+// const parsePercent = (value: string | number | undefined | null) =>
+//   Number(String(value ?? '0').replace(/%/g, ''));
 
 export function Ascg({
   data,

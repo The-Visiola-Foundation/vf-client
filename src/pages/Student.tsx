@@ -2,7 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type React
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import type { School, Student } from '../types/mis';
-import { useSaveStudentSection, useSchools, useTracks, useUpdateStudent } from '../queries/useRegister';
+import { useSaveStudentSection, useSchools, useUpdateStudent } from '../queries/useRegister';
 import type {
   AscgParticipationPayload,
   AscgProfilePayload,
