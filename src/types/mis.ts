@@ -228,17 +228,6 @@ export interface CbcGraduate {
   graduated_at: string | null;
 }
 
-export interface CbcOutcome {
-  id: string;
-  graduate_id: string;
-  months_after: 6 | 12;
-  outcome: string | null;
-  role_title: string | null;
-  company: string | null;
-  industry: string | null;
-  tech_engagement: string | null;
-}
-
 export interface CbcGraduateParams extends PageParams {
   track?: CbcTrack;
   outcome?: string;
@@ -621,4 +610,28 @@ export interface School {
   school: string;
   schoolCode: string;
   category: 'junior' | 'senior';
+}
+
+export interface OutcomeBreakdown {
+  count: number;
+  percentage: number;
+}
+
+export interface CbcOutcome {
+  totalEnrolled: number;
+  completeProgram: OutcomeBreakdown;
+  employedAt6Months: OutcomeBreakdown;
+  employedAt12Months: OutcomeBreakdown;
+  unemployedAt12Months: OutcomeBreakdown;
+  furtherEducation: OutcomeBreakdown;
+  techEngagement: {
+    fullyEngaged: OutcomeBreakdown;
+    partiallyEngaged: OutcomeBreakdown;
+  }
+  medianTimeToFirstRole: number | null
+}
+
+export interface Track {
+  id: number;
+  track: string;
 }

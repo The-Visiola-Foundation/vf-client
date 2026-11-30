@@ -1,4 +1,5 @@
-import { Card, Kpi } from '../components/ui/primitives';
+import { Loader } from 'lucide-react';
+import { Card, Kpi, Notice } from '../components/ui/primitives';
 import {
   Eyebrow,
   Grid4,
@@ -9,14 +10,28 @@ import {
 import { BarChart } from '../components/ui/charts';
 import { Table, TableWrap, Td, TdNum, Th, Tr } from '../components/ui/table';
 import type { CbcResponse } from '../types/mis';
+import { useCbcGraduates } from '../queries/usePages';
+import { fmt } from '../lib/format';
 
-const fmt = (value: number | null | undefined) =>
-  Number.isFinite(value ?? Number.NaN) ? (value ?? 0).toLocaleString() : '0';
+const DASH = '–';
 
 const pct = (count: number, total: number) => (total > 0 ? (count / total) * 100 : 0);
 
-const yearLabel = (year: number) => (year === 0 ? 'All Years' : String(year));
+const yearLabel = (year: number) => (year === 0 ? 'all years' : String(year));
 
+// Percentages from the outcomes endpoint may arrive as 62, "62" or "62%".
+const formatPct = (value: unknown) => {
+  if (value === null || value === undefined || value === '') return DASH;
+  const n = Number(String(value).replace(/%$/, ''));
+  return Number.isFinite(n) ? `${n.toFixed(1)}%` : DASH;
+};
+
+const formatMonths = (value: unknown) => {
+  if (value === null || value === undefined || value === '') return DASH;
+  const n = Number(value);
+  if (!Number.isFinite(n)) return DASH;
+  return `${n} ${n === 1 ? 'month' : 'months'}`;
+};
 
 const formatCohortLabel = (cohort: string | undefined | null) => {
   const value = String(cohort ?? '').trim().toLowerCase();
@@ -39,6 +54,8 @@ const cohortSortRank = (cohort: string | undefined | null) => {
 };
 
 export function Cbc({ data, year }: { data: CbcResponse; year: number }) {
+  const { isLoading, isError, data: outcomeData } = useCbcGraduates();
+
   const tracks = Array.isArray(data?.tracks) ? data.tracks : [];
   const total = Number.isFinite(data?.total) ? Number(data.total) : 0;
   const uniqueCount = Number.isFinite(data?.uniqueCount) ? Number(data.uniqueCount) : 0;
@@ -51,7 +68,6 @@ export function Cbc({ data, year }: { data: CbcResponse; year: number }) {
       studentCount: Number(track.studentCount) || 0,
     }))
     .sort((a, b) => b.studentCount - a.studentCount);
-
 
   const orderedCohorts = [...cohortsBreakdown]
     .filter((cohort) => cohort && Number.isFinite(Number(cohort.studentCount)))
@@ -74,41 +90,41 @@ export function Cbc({ data, year }: { data: CbcResponse; year: number }) {
 
   return (
     <>
-      <Eyebrow>Coding Bootcamps (CBC)</Eyebrow>
-      <PageTitle>CBC Participation</PageTitle>
+      <Eyebrow>Coding Boot Camp (CBC)</Eyebrow>
+      <PageTitle>CBC participation</PageTitle>
       <Lede>
-       How many students enrolled in each Coding Boot Camp track in {yearLabel(year)}. A cohort breakdown appears when a single year is selected.
+        How many girls enrolled in each Coding Boot Camp track in {yearLabel(year)}. A cohort
+        breakdown appears when a single year is selected.
       </Lede>
 
       <SectionHeading>Enrolment overview</SectionHeading>
       <Grid4>
         <Kpi
-          label="Total Enrolments"
+          label="Total enrolments"
           value={fmt(total)}
-          sub="A student in two tracks is counted twice"
-          accent="blue"
+          sub="A girl in two tracks is counted twice"
+          accent="purple"
         />
         <Kpi
-          label="Unique Students"
+          label="Unique students"
           value={fmt(uniqueCount)}
-          sub="Each student counted once, across all tracks"
-          accent="green"
+          sub="Each girl counted once, across all tracks"
+          accent="purple"
         />
         <Kpi
-          label="Number of Learning Tracks"
+          label="Learning tracks"
           value={fmt(orderedTracks.length)}
           sub={`Tracks with enrolments in ${yearLabel(year)}`}
           accent="purple"
         />
       </Grid4>
 
-
       <SectionHeading>Enrolments by track</SectionHeading>
 
       {orderedTracks.length === 0 ? (
         <Card>
           <p className="mb-0 text-sm text-muted">
-            No enrolments recorded for {year}.
+            No enrolments recorded for {yearLabel(year)}.
           </p>
         </Card>
       ) : (
@@ -117,7 +133,7 @@ export function Cbc({ data, year }: { data: CbcResponse; year: number }) {
             <thead>
               <tr>
                 <Th>Track</Th>
-                <Th align="left">Enrolments</Th>
+                <Th align="right">Enrolments</Th>
                 <Th align="right">Share of enrolments</Th>
               </tr>
             </thead>
@@ -127,8 +143,8 @@ export function Cbc({ data, year }: { data: CbcResponse; year: number }) {
                 return (
                   <Tr key={track.trackId}>
                     <Td>{track.trackName}</Td>
-                    <TdNum>{fmt(track.studentCount)}</TdNum>
-                    <TdNum align='right'>{share.toFixed(1)}%</TdNum>
+                    <TdNum align="right">{fmt(track.studentCount)}</TdNum>
+                    <TdNum align="right">{share.toFixed(1)}%</TdNum>
                   </Tr>
                 );
               })}
@@ -136,8 +152,8 @@ export function Cbc({ data, year }: { data: CbcResponse; year: number }) {
                 <Td>
                   <b>Total</b>
                 </Td>
-                <TdNum>{fmt(total)}</TdNum>
-                <TdNum align='right'>100.0%</TdNum>
+                <TdNum align="right">{fmt(total)}</TdNum>
+                <TdNum align="right">100.0%</TdNum>
               </Tr>
             </tbody>
           </Table>
@@ -146,7 +162,7 @@ export function Cbc({ data, year }: { data: CbcResponse; year: number }) {
 
       {showCohortSection && (
         <>
-          <SectionHeading>Enrolments by Cohort</SectionHeading>
+          <SectionHeading>Enrolments by cohort</SectionHeading>
 
           {orderedCohorts.length === 0 || total === 0 ? (
             <Card>
@@ -167,7 +183,7 @@ export function Cbc({ data, year }: { data: CbcResponse; year: number }) {
                   const share = pct(cohort.studentCount, total);
                   return (
                     <div
-                      key={`${cohort.cohort ?? 'cohort'}-${cohort.studentCount}`}
+                      key={cohort.cohort ?? 'cohort'}
                       className="flex items-center justify-between gap-3 rounded-md border border-line px-3 py-2"
                     >
                       <span className="text-sm text-ink">{formatCohortLabel(cohort.cohort)}</span>
@@ -180,6 +196,76 @@ export function Cbc({ data, year }: { data: CbcResponse; year: number }) {
               </div>
             </Card>
           )}
+        </>
+      )}
+
+      <SectionHeading>Graduate outcomes</SectionHeading>
+
+      {isLoading ? (
+        <div role="status" className="flex items-center gap-3 text-muted">
+          <Loader className="h-5 w-5 animate-spin" />
+          <span>Loading outcomes…</span>
+        </div>
+      ) : isError || !outcomeData ? (
+        <Notice variant="err" title="Outcomes unavailable">
+          <p>Graduate outcomes could not be loaded. Refresh the page or try again shortly.</p>
+        </Notice>
+      ) : (
+        <>
+          <p className="mb-3 text-[12.5px] text-muted">
+            Outcomes cover all cohorts and are not filtered by the year selected above.
+          </p>
+
+          <Grid4>
+            <Kpi
+              label="Completed the programme"
+              value={fmt(outcomeData.totalEnrolled)}
+              sub="Girls who completed the Coding Boot Camp"
+              accent="purple"
+            />
+            <Kpi
+              label="Employed at 6 months"
+              value={formatPct(outcomeData.employedAt6Months?.percentage)}
+              sub="In full-time, part-time or self-employed work"
+              accent="green"
+            />
+            <Kpi
+              label="Employed at 12 months"
+              value={formatPct(outcomeData.employedAt12Months?.percentage)}
+              sub="In full-time, part-time or self-employed work"
+              accent="green"
+            />
+            <Kpi
+              label="Unemployed or transitioning at 12 months"
+              value={formatPct(outcomeData.unemployedAt12Months?.percentage)}
+              sub="Not working and not in further education"
+              accent="purple"
+            />
+            <Kpi
+              label="In further education"
+              value={formatPct(outcomeData.furtherEducation?.percentage)}
+              sub="Pursuing further education or specialisation"
+              accent="green"
+            />
+            <Kpi
+              label="Fully engaged in tech"
+              value={formatPct(outcomeData.techEngagement?.fullyEngaged?.percentage)}
+              sub="Technical skills are the core of the role, such as software development or data analytics"
+              accent="green"
+            />
+            <Kpi
+              label="Partially engaged in tech"
+              value={formatPct(outcomeData.techEngagement?.partiallyEngaged?.percentage)}
+              sub="Technical skills are used alongside other duties, such as product or digital operations"
+              accent="purple"
+            />
+            <Kpi
+              label="Time to first role"
+              value={formatMonths(outcomeData.medianTimeToFirstRole)}
+              sub="Median months from graduation, for graduates who found a role"
+              accent="purple"
+            />
+          </Grid4>
         </>
       )}
     </>

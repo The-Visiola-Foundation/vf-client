@@ -191,7 +191,7 @@ export function Ascg({
           )}
 
           {/* Term 3 Notice */}
-          {gpaTrend.length >= 3 && (
+          {/* {gpaTrend.length >= 3 && (
             <Notice
               variant="warn"
               className="mt-3.5"
@@ -206,7 +206,7 @@ export function Ascg({
                 not represent the whole cohort.
               </p>
             </Notice>
-          )}
+          )} */}
 
           {/* Progress Classification */}
           <SectionHeading>Change in GPA, term 1 to term 3</SectionHeading>

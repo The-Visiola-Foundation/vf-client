@@ -39,6 +39,10 @@ export function useSchools() {
   return useQuery(queryOptionFactories.schools());
 }
 
+export function useTracks() {
+  return useQuery(queryOptionFactories.tracks())
+}
+
 /**
  * One paginated register page.
  */

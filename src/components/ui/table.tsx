@@ -33,7 +33,7 @@ export function Th({
   return (
     <th
       {...rest}
-      className={`sticky top-0 whitespace-nowrap border-b border-line bg-paper px-[11px] py-2 font-mono text-[10.5px] font-semibold uppercase tracking-[0.08em] text-muted ${
+      className={`sticky top-0 whitespace-nowrap border-b border-line bg-paper px-2.75 py-2 font-mono text-[10.5px] font-semibold uppercase tracking-[0.08em] text-muted ${
         align === 'right' ? 'text-right' : 'text-left'
       } ${className ?? ''}`}
     >
@@ -51,7 +51,7 @@ export function Td({
   return (
     <td
       {...rest}
-      className={`whitespace-nowrap border-b border-line px-[11px] py-2 align-top ${
+      className={`whitespace-nowrap border-b  border-line px-2.75 py-2 align-center ${
         align === 'right' ? 'text-right' : 'text-left'
       } ${className ?? ''}`}
     >
@@ -68,7 +68,7 @@ export function TdNum({
   return (
     <td
       {...rest}
-      className={`whitespace-nowrap border-b border-line px-2.75 py-2 align-top font-mono tabular-nums ${className ?? ''}`}
+      className={`whitespace-nowrap border-b  border-line px-2.75 py-2 align-center font-mono tabular-nums ${className ?? ''}`}
     >
       {children}
     </td>

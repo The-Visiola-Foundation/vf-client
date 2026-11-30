@@ -13,6 +13,10 @@ import {
   useRegisterPage,
 } from '../queries/useRegister';
 
+function onDelete(id: string) {
+  alert(id)
+}
+
 export function Register(_props: { data?: RegisterData | MisData }) {
   const [params, setParams] = useSearchParams();
 
@@ -131,7 +135,7 @@ export function Register(_props: { data?: RegisterData | MisData }) {
             <b className="font-mono tabular-nums">{fmt(total)}</b> students
           </p>
 
-          <RegisterTable rows={rows} />
+          <RegisterTable rows={rows} onDelete={onDelete} />
 
           <div className="mt-4 flex items-center justify-between gap-3">
             <button

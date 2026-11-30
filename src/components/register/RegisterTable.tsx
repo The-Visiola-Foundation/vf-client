@@ -3,7 +3,7 @@ import type { RosterRow } from '../../types/mis';
 import { ageOf } from '../../lib/format';
 import { Cell } from '../ui/primitives';
 import { Table, TableWrap, Td, TdNum, Th, Tr } from '../ui/table';
-import { CircleCheckBig} from 'lucide-react'
+import { CircleCheckBig, Eye, Trash2Icon } from 'lucide-react'
 
 const DISPLAY_COLS: Array<{
   k: keyof RosterRow | 'age';
@@ -14,7 +14,7 @@ const DISPLAY_COLS: Array<{
 }> = [
     { k: 'firstName', t: 'Student Name' },
     // { k: 'lastName', t: 'Last name' },
-    { k: 'dateOfBirth', t: 'Date of birth' },
+    // { k: 'dateOfBirth', t: 'Date of birth' },
     { k: 'age', t: 'Age', ro: true, derived: true },
     { k: 'yearJoined', t: 'Year Joined' },
     // { k: 'email', t: 'E-mail' },
@@ -24,9 +24,11 @@ const DISPLAY_COLS: Array<{
   ];
 
 export function RegisterTable({
-  rows
+  rows,
+  onDelete
 }: {
   rows: RosterRow[];
+  onDelete: (id: string)=> void
 }) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -49,18 +51,20 @@ export function RegisterTable({
           <tbody>
             {rows.map((r) => (
               <Tr key={r.id}>
-                <Td className='flex items-center gap-2'>
-                  <Cell value={r.firstName+" "+r.lastName} />
-                  {r.parentalConsent ? 
-                  <CircleCheckBig size={16} color="green" scale={2} />
-                : undefined}
+                <Td>
+                  <span className="inline-flex items-center gap-2">
+                    {`${r.firstName} ${r.lastName}`}
+                    {r.parentalConsent && (
+                      <CircleCheckBig size={16} color="green" />
+                    )}
+                  </span>
                 </Td>
                 {/* <Td>
                   <Cell value={r.lastName} />
                 </Td> */}
-                <Td>
+                {/* <Td>
                   <Cell value={r.dateOfBirth} />
-                </Td>
+                </Td> */}
                 <TdNum>
                   <Cell value={ageOf(r.dateOfBirth)} />
                 </TdNum>
@@ -79,7 +83,7 @@ export function RegisterTable({
                 <Td>
                   <Cell value={r.country} />
                 </Td>
-                <Td>
+                <Td className='space-x-4'>
                   <button
                     type="button"
                     onClick={() =>
@@ -88,9 +92,15 @@ export function RegisterTable({
                         search: location.search,
                       })
                     }
-                    className="rounded-[7px] border border-line-2 bg-card px-3 py-1.5 text-[12px] font-semibold text-ink transition hover:border-vf-blue hover:text-vf-blue"
+                    className="rounded-[7px] border border-line-2 bg-card px-3 py-1.5 font-semibold text-ink transition hover:border-vf-blue hover:text-vf-blue"
                   >
-                    View student details
+                    <Eye />
+                  </button>
+                  <button
+                    className="rounded-[7px] border border-line-2 bg-card px-3 py-1.5 font-semibold text-ink transition hover:border-vf-red hover:text-vf-red"
+                    onClick={()=>onDelete(r.id)}
+                  >
+                    <Trash2Icon />
                   </button>
                 </Td>
               </Tr>

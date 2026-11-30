@@ -87,3 +87,9 @@ export async function createCbcOutcome(input: NewCbcOutcome): Promise<CbcOutcome
     body: JSON.stringify(input),
   });
 }
+
+export async function getCbcOutcomeStats(
+  signal?: AbortSignal
+): Promise<CbcOutcome> {
+  return apiRequest<CbcOutcome>('/cbc-profile/stats', { signal })
+}

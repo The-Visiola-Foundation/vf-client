@@ -17,8 +17,7 @@ export const queryKeys = {
   /** CBC summary (empty until graduate records exist). */
   cbcSummary: (params?: { year?: number }) => ['cbc', params ?? {}] as const,
   /** CBC graduates list. */
-  cbcGraduates: (params?: Record<string, string | number | undefined>) =>
-    ['mis', 'cbc', 'graduates', params ?? {}] as const,
+  cbcGraduates: ['mis', 'cbc', 'stats'] as const,
   /** CBC outcomes list. */
   cbcOutcomes: (params?: { months_after?: number }) =>
     ['mis', 'cbc', 'outcomes', params ?? {}] as const,

@@ -25,13 +25,14 @@ export function useCbcSummary(params: AscgAcademicParams = {}) {
   return useQuery(queryOptionFactories.cbcSummary(params));
 }
 
-export function useCbcGraduates(params: CbcGraduateParams = {}) {
-  return useQuery(queryOptionFactories.cbcGraduates(params));
+export function useCbcGraduates() {
+  return useQuery(queryOptionFactories.cbcGraduates());
 }
 
 export function useCbcOutcomes(params: CbcOutcomeParams = {}) {
   return useQuery(queryOptionFactories.cbcOutcomes(params));
 }
+
 
 export function useQualitySummary() {
   return useQuery(queryOptionFactories.qualitySummary());

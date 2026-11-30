@@ -18,6 +18,8 @@ import {
   fetchSscImpact,
   fetchSscYearRollup,
   fetchStudent,
+  fetchTracks,
+  getCbcOutcomeStats,
 } from '../lib/api';
 import type {
   AscgAcademicParams,
@@ -49,6 +51,12 @@ export const queryOptionFactories = {
       queryFn: ({ signal }) => fetchSchools(signal),
     }),
 
+  tracks: () =>
+    queryOptions({
+      queryKey: ['tracks'],
+      queryFn: ({ signal }) => fetchTracks(signal)
+    }),
+
   registerPage: (filters: RegisterFilters = {}) =>
     queryOptions({
       queryKey: queryKeys.registerPage(
@@ -77,16 +85,16 @@ export const queryOptionFactories = {
       queryFn: ({ signal }) => fetchAscgAcademic(params, signal),
     }),
 
-  cbcSummary: (params: AscgAcademicParams ={}) =>
+  cbcSummary: (params: AscgAcademicParams = {}) =>
     queryOptions({
       queryKey: queryKeys.cbcSummary(params),
       queryFn: ({ signal }) => fetchCbcSummary(params, signal),
     }),
 
-  cbcGraduates: (params: CbcGraduateParams = {}) =>
+  cbcGraduates: () =>
     queryOptions({
-      queryKey: queryKeys.cbcGraduates(params as Record<string, string | number | undefined>),
-      queryFn: ({ signal }) => fetchCbcGraduates(params, signal),
+      queryKey: queryKeys.cbcGraduates,
+      queryFn: ({ signal }) => getCbcOutcomeStats(signal),
     }),
 
   cbcOutcomes: (params: CbcOutcomeParams = {}) =>
@@ -95,7 +103,7 @@ export const queryOptionFactories = {
       queryFn: ({ signal }) => fetchCbcOutcomes(params, signal),
     }),
 
-  qualitySummary: () => 
+  qualitySummary: () =>
     queryOptions({
       queryKey: queryKeys.qualitySummary,
       queryFn: ({ signal }) => fetchQualitySummary(signal),
@@ -119,7 +127,7 @@ export const queryOptionFactories = {
       queryFn: ({ signal }) => fetchMetricProposals(signal),
     }),
 
-  sscCamps: (params={}) =>
+  sscCamps: (params = {}) =>
     queryOptions({
       queryKey: queryKeys.sscCamps(params),
       queryFn: ({ signal }) => fetchSscCamps(params, signal),

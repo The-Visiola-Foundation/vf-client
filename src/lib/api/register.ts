@@ -16,6 +16,7 @@ import type {
   RosterRow,
   School,
   Student,
+  Track,
 } from '../../types/mis';
 import { buildRegisterEditsCsv } from '../csv';
 import { registerBlankRow } from '../registerColumns';
@@ -31,6 +32,10 @@ export async function fetchDashboard(signal?: AbortSignal): Promise<MisData> {
 export async function fetchSchools(signal?: AbortSignal): Promise<School[]> {
     return await apiRequest<School[]>('/schools', { signal });
 
+}
+
+export async function fetchTracks(signal?: AbortSignal): Promise<Track[]> {
+  return await apiRequest<Track[]>('/tracks', {signal})
 }
 
 type StudentApiRow = {
