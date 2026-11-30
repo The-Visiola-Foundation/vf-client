@@ -46,9 +46,9 @@ export function Ascg({
     ? Math.ceil(Math.max(...vals) * 10) / 10 + 0.2
     : 5;
 
-  const term1Pct = parsePercent(gpaTrend[0]?.percentage);
-  const term2Pct = parsePercent(gpaTrend[1]?.percentage);
-  const term3Pct = parsePercent(gpaTrend[2]?.percentage);
+  // const term1Pct = parsePercent(gpaTrend[0]?.percentage);
+  // const term2Pct = parsePercent(gpaTrend[1]?.percentage);
+  // const term3Pct = parsePercent(gpaTrend[2]?.percentage);
 
   const hasAcademicData = summary.totalRecords > 0;
 

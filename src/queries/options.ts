@@ -2,7 +2,6 @@ import { queryOptions } from '@tanstack/react-query';
 import {
   fetchAscgAcademic,
   fetchBoardSummary,
-  fetchCbcGraduates,
   fetchCbcOutcomes,
   fetchCbcSummary,
   fetchMetricProposals,
@@ -23,7 +22,6 @@ import {
 } from '../lib/api';
 import type {
   AscgAcademicParams,
-  CbcGraduateParams,
   CbcOutcomeParams,
   ProgrammeSpendParams,
   QualityIssuesParams,

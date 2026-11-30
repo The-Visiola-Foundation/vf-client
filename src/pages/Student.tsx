@@ -897,7 +897,7 @@ export function StudentPage({ studentId: explicitId }: { studentId?: string }) {
   const id = explicitId ?? pathId ?? '';
 
   const schools = useSchools();
-  const tracks = useTracks()
+  // const tracks = useTracks()
 
   // Memoised so the options array keeps the same identity between renders.
   // Must stay above the early returns below (hooks cannot be called conditionally).

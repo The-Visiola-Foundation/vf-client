@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import type {
   AscgAcademicParams,
-  CbcGraduateParams,
   CbcOutcomeParams,
   ProgrammeSpendParams,
   QualityIssuesParams,
