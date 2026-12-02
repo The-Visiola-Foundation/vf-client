@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import type { AscgParticipationFilters, School } from '../types/mis';
 import { fmt } from '../lib/format';
@@ -46,6 +47,11 @@ export function Filters(_props: { data?: unknown }) {
   const [params, setParams] = useSearchParams();
 
   const text = params.get('name') ?? params.get('q') ?? '';
+  const [localText, setLocalText] = useState(text);
+
+  useEffect(() => {
+    setLocalText(text);
+  }, [text]);
   const school = params.get('school') ?? '';
   const yearRaw = params.get('year') ?? '';
   const year = yearRaw !== '' ? Number(yearRaw) : undefined;
@@ -129,15 +135,16 @@ export function Filters(_props: { data?: unknown }) {
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            applyPatch({ search: text, school, year });
+            applyPatch({ search: localText, school, year });
           }}
           className="flex flex-wrap items-center gap-2.5"
         >
           <input
             type="search"
-            value={text}
+            value={localText}
             placeholder="Search by student name"
             style={{ minWidth: 260 }}
+            onChange={(e) => setLocalText(e.target.value)}
             className="rounded-[7px] border border-line-2 bg-card px-2.5 py-[7px] text-[13px] text-ink"
           />
           <select
