@@ -1,5 +1,5 @@
 import { useSearchParams } from 'react-router-dom';
-import type { AscgParticipationFilters } from '../types/mis';
+import type { AscgParticipationFilters, School } from '../types/mis';
 import { fmt } from '../lib/format';
 import { Notice } from '../components/ui/primitives';
 import { Eyebrow, Lede, PageTitle } from '../components/ui/layout';
@@ -14,6 +14,34 @@ function onDelete(id: string) {
   alert(id)
 }
 
+/**
+ * The /schools endpoint responds with { json: [School[], count] }. The API
+ * request layer does not unwrap this envelope, so normalise it here the same
+ * way Student.tsx does before rendering the dropdown options.
+ */
+function normalizeSchools(raw: unknown): School[] {
+  let value: unknown = raw;
+
+  // Unwrap envelopes like { json: ... } or { data: ... }
+  for (let i = 0; i < 3; i++) {
+    if (value && typeof value === 'object' && !Array.isArray(value)) {
+      const obj = value as Record<string, unknown>;
+      if ('json' in obj) value = obj.json;
+      else if ('data' in obj) value = obj.data;
+      else break;
+    }
+  }
+
+  // Unwrap the [items, count] tuple
+  if (Array.isArray(value) && Array.isArray(value[0])) {
+    value = value[0];
+  }
+
+  return Array.isArray(value)
+    ? (value as School[]).filter((s) => s && typeof s.id === 'string')
+    : [];
+}
+
 export function Filters(_props: { data?: unknown }) {
   const [params, setParams] = useSearchParams();
 
@@ -25,7 +53,7 @@ export function Filters(_props: { data?: unknown }) {
   const pageSize = Number(params.get('limit') ?? params.get('page_size') ?? '20') || 20;
 
   const schoolsQuery = useSchools();
-  const availableSchools = schoolsQuery.data ?? [];
+  const availableSchools = normalizeSchools(schoolsQuery.data);
 
   const query = useAscgParticipationPage({
     search: text,
