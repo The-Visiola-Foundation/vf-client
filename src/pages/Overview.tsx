@@ -42,14 +42,13 @@ export function Overview({ data }: { data: OverviewPayload }) {
 
       <Grid2>
         {fields.map(x => (
-          <Card>
+          <Card key={x.field}>
             <div>
               <div className='flex justify-between items-center text-lg'>
                 <p className='font-semibold'>{x.field}</p>
                 <p>{x.percentage.toFixed(1)}%</p>
               </div>
               <Gauge
-                key={x.field}
                 filled={x.filled}
                 total={x.total}
                 variant='green'
