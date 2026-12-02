@@ -138,10 +138,10 @@ export function Filters(_props: { data?: unknown }) {
             Search
           </button>
           <a
-            href="/register"
+            href="/ascg"
             className="rounded-[7px] border border-line-2 bg-card px-3.25 py-1.75 text-[13px] font-semibold text-ink hover:bg-line-2"
           >
-            Back to register
+            Go back to ASCG page
           </a>
         </form>
       </div>
