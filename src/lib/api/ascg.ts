@@ -15,7 +15,7 @@ export async function fetchAscgAcademic(
 
 /** ASCG participation resource. Filterable list of student participation records.
  *
- *   GET /ascg-participation?search=&school=&year=&page=&limit= -> AscgParticipationPage
+ *   GET /ascg-participation?search=&schoolId=&year=&page=&limit= -> AscgParticipationPage
  */
 import type { AscgParticipationFilters, AscgParticipationPage } from '../../types/mis';
 
@@ -23,13 +23,13 @@ export async function fetchAscgParticipation(
   filters: AscgParticipationFilters = {},
   signal?: AbortSignal,
 ): Promise<AscgParticipationPage> {
-  const { search, school, year, page = 1, limit = 20 } = filters;
+  const { search, schoolId, year, page = 1, limit = 20 } = filters;
   const requestPage = Number(page) || 1;
   const requestLimit = Number(limit ?? 20) || 20;
 
   const requestParams = {
     search: (search ?? '').trim() || undefined,
-    school: school ?? undefined,
+    schoolId: schoolId ?? undefined,
     year: year ?? undefined,
     page: requestPage,
     limit: requestLimit,

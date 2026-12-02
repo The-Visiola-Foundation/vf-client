@@ -52,9 +52,19 @@ export function Filters(_props: { data?: unknown }) {
   useEffect(() => {
     setLocalText(text);
   }, [text]);
-  const school = params.get('school') ?? '';
+  const schoolId = params.get('schoolId') ?? '';
+  const [localSchoolId, setLocalSchoolId] = useState(schoolId);
+
   const yearRaw = params.get('year') ?? '';
-  const year = yearRaw !== '' ? Number(yearRaw) : undefined;
+  const [localYearRaw, setLocalYearRaw] = useState(yearRaw);
+
+  useEffect(() => {
+    setLocalSchoolId(schoolId);
+  }, [schoolId]);
+
+  useEffect(() => {
+    setLocalYearRaw(yearRaw);
+  }, [yearRaw]);
   const page = Number(params.get('page') ?? '1') || 1;
   const pageSize = Number(params.get('limit') ?? params.get('page_size') ?? '20') || 20;
 
@@ -62,9 +72,9 @@ export function Filters(_props: { data?: unknown }) {
   const availableSchools = normalizeSchools(schoolsQuery.data);
 
   const query = useAscgParticipationPage({
-    search: text,
-    school,
-    year,
+    search: localText,
+    schoolId: localSchoolId,
+    year: localYearRaw !== '' ? Number(localYearRaw) : undefined,
     page,
     limit: pageSize,
   });
@@ -82,12 +92,12 @@ export function Filters(_props: { data?: unknown }) {
       }
       next.delete('page');
     }
-    if ('school' in patch) {
-      const value = patch.school ?? '';
+    if ('schoolId' in patch) {
+      const value = patch.schoolId ?? '';
       if (value) {
-        next.set('school', value);
+        next.set('schoolId', value);
       } else {
-        next.delete('school');
+        next.delete('schoolId');
       }
       next.delete('page');
     }
@@ -135,7 +145,7 @@ export function Filters(_props: { data?: unknown }) {
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            applyPatch({ search: localText, school, year });
+            applyPatch({ search: localText, schoolId: localSchoolId, year: localYearRaw !== '' ? Number(localYearRaw) : undefined });
           }}
           className="flex flex-wrap items-center gap-2.5"
         >
@@ -148,7 +158,8 @@ export function Filters(_props: { data?: unknown }) {
             className="rounded-[7px] border border-line-2 bg-card px-2.5 py-[7px] text-[13px] text-ink"
           />
           <select
-            value={school}
+            value={localSchoolId}
+            onChange={(e) => setLocalSchoolId(e.target.value)}
             className="rounded-[7px] border border-line-2 bg-card px-2.5 py-[7px] text-[13px] text-ink"
           >
             <option value="">All schools</option>
@@ -157,7 +168,8 @@ export function Filters(_props: { data?: unknown }) {
             ))}
           </select>
           <select
-            value={yearRaw === '' ? '' : String(year ?? '')}
+            value={localYearRaw}
+            onChange={(e) => setLocalYearRaw(e.target.value)}
             className="rounded-[7px] border border-line-2 bg-card px-2.5 py-[7px] text-[13px] text-ink"
           >
             <option value="">All years</option>

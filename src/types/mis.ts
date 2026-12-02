@@ -263,7 +263,7 @@ export type RegisterPage = Paged<RosterRow>;
 
 export interface AscgParticipationFilters extends PageParams {
   search?: string;
-  school?: string;
+  schoolId?: string;
   year?: number;
   limit?: number;
 }
