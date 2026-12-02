@@ -11,6 +11,7 @@ export function Rail({ role }: { role: Role }) {
   return (
     <nav aria-label="Primary" className="sticky top-16 h-[calc(100vh-64px)] w-[230px] flex-none overflow-y-auto bg-ink px-3 pb-10 pt-[18px] text-white max-[820px]:static max-[820px]:flex max-[820px]:h-auto max-[820px]:w-full max-[820px]:gap-1.5 max-[820px]:overflow-x-auto max-[820px]:whitespace-nowrap max-[820px]:px-2.5 max-[820px]:py-2.5">
       {items.map((p) => {
+        if (p.hidden) return null;
         const showGroup = p.group !== lastGroup;
         lastGroup = p.group;
         return (

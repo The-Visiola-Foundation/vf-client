@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
+  AscgParticipationFilters,
   CbcGraduate,
   CbcGraduatePatch,
   CbcOutcome,
@@ -48,6 +49,13 @@ export function useTracks() {
  */
 export function useRegisterPage(filters: RegisterFilters = {}) {
   return useQuery(queryOptionFactories.registerPage(filters));
+}
+
+/**
+ * One paginated ASCG participation page for the /filters view.
+ */
+export function useAscgParticipationPage(filters: AscgParticipationFilters = {}) {
+  return useQuery(queryOptionFactories.ascgParticipation(filters));
 }
 
 /**

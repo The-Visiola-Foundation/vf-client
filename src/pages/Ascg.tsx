@@ -1,4 +1,5 @@
 
+import { NavLink } from 'react-router-dom';
 import type { AscgAcademicResponse } from '../types/mis';
 import { pct } from '../lib/format';
 import { Card, Kpi, Notice } from '../components/ui/primitives';
@@ -67,6 +68,15 @@ export function Ascg({
       <Lede>
      Enrolment and academic results for ASCG students: first-time and returning students, GPA by term, and movement across subjects.
       </Lede>
+
+      <div className="mb-3.25 flex items-center gap-2.5">
+        <NavLink
+          to="/filters"
+          className="rounded-[7px] border border-line-2 bg-card px-3 py-1.5 text-[13px] font-semibold text-ink hover:bg-line-2"
+        >
+          View ASCG participation records
+        </NavLink>
+      </div>
 
       {/* ASCG Participation */}
       <SectionHeading>Enrolment</SectionHeading>

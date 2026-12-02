@@ -25,6 +25,7 @@ import { Ascg } from '../../pages/Ascg';
 import { Cbc } from '../../pages/Cbc';
 import { SC } from '../../pages/Sc';
 import { Register } from '../../pages/Register';
+import { Filters } from '../../pages/Filters';
 import { Quality } from '../../pages/Quality';
 import { Board } from '../../pages/Board';
 import { Proposed } from '../../pages/Proposed';
@@ -233,6 +234,15 @@ function RegisterRoute({ roleLabelText }: { roleLabelText: string }) {
   );
 }
 
+function FiltersRoute({ roleLabelText }: { roleLabelText: string }) {
+  return (
+    <>
+      <Filters />
+      <Footer generated="live" roleLabel={roleLabelText} />
+    </>
+  );
+}
+
 function ScRoute({ roleLabelText }: { roleLabelText: string }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const rawYear = searchParams.get('year');
@@ -381,6 +391,8 @@ export function AppLayout() {
             <ReachRoute roleLabelText={label} />
           ) : page === 'register' ? (
             <RegisterRoute roleLabelText={label} />
+          ) : page === 'filters' ? (
+            <FiltersRoute roleLabelText={label} />
           ) : page === 'board' ? (
             <BoardRoute roleLabelText={label} />
           ) : page === 'ascg' ? (

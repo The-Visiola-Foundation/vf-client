@@ -1,0 +1,86 @@
+import { useLocation, useNavigate } from 'react-router-dom';
+import type { AscgParticipationRow } from '../../types/mis';
+import { Cell } from '../ui/primitives';
+import { Table, TableWrap, Td, TdNum, Th, Tr } from '../ui/table';
+import { CircleCheckBig, Eye, Trash2Icon } from 'lucide-react'
+
+const DISPLAY_COLS: Array<{
+  k: keyof AscgParticipationRow;
+  t: string;
+  w?: string;
+}> = [
+  { k: 'firstName', t: 'Student Name' },
+  { k: 'school', t: 'School' },
+  { k: 'year', t: 'Year' },
+];
+
+export function FiltersTable({
+  rows,
+  onDelete,
+}: {
+  rows: AscgParticipationRow[];
+  onDelete: (id: string) => void;
+}) {
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  return (
+    <>
+      <TableWrap className="max-h-[66vh]">
+        <Table>
+          <thead>
+            <tr>
+              {DISPLAY_COLS.map((c) => (
+                <Th key={c.k} style={c.w ? { minWidth: c.w } : undefined}>
+                  {c.t}
+
+                </Th>
+              ))}
+              <Th>Action</Th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <Tr key={r.id}>
+                <Td>
+                  <span className="inline-flex items-center gap-2">
+                    {`${r.firstName} ${r.lastName}`}
+                    {r.parentalConsent && (
+                      <CircleCheckBig size={16} color="green" />
+                    )}
+                  </span>
+                </Td>
+                <Td>
+                  <Cell value={r.school} />
+                </Td>
+                <TdNum>
+                  <Cell value={r.year} />
+                </TdNum>
+                <Td className='space-x-4'>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      navigate({
+                        pathname: `/students/${encodeURIComponent(r.id)}`,
+                        search: location.search,
+                      })
+                    }
+                    className="rounded-[7px] border border-line-2 bg-card px-3 py-1.5 font-semibold text-ink transition hover:border-vf-blue hover:text-vf-blue"
+                  >
+                    <Eye />
+                  </button>
+                  <button
+                    className="rounded-[7px] border border-line-2 bg-card px-3 py-1.5 font-semibold text-ink transition hover:border-vf-red hover:text-vf-red"
+                    onClick={() => onDelete(r.id)}
+                  >
+                    <Trash2Icon />
+                  </button>
+                </Td>
+              </Tr>
+            ))}
+          </tbody>
+        </Table>
+      </TableWrap>
+    </>
+  );
+}

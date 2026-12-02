@@ -259,6 +259,27 @@ export interface RegisterFilters extends PageParams {
 
 export type RegisterPage = Paged<RosterRow>;
 
+/* ── ASCG participation filter page ────────────────────────────────── */
+
+export interface AscgParticipationFilters extends PageParams {
+  search?: string;
+  school?: string;
+  year?: number;
+  limit?: number;
+}
+
+export interface AscgParticipationRow {
+  id: string;
+  studentId: string;
+  firstName: string;
+  lastName: string;
+  school: string;
+  year: number;
+  parentalConsent?: boolean | null;
+}
+
+export type AscgParticipationPage = Paged<AscgParticipationRow>;
+
 export interface RegisterCellPatch {
   uid: string;
   field: string;

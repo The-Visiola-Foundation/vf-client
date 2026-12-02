@@ -12,3 +12,28 @@ export async function fetchAscgAcademic(
 ): Promise<AscgAcademicResponse> {
   return getOrFallback(withParams('/academics', params), { signal });
 }
+
+/** ASCG participation resource. Filterable list of student participation records.
+ *
+ *   GET /ascg-participation?search=&school=&year=&page=&limit= -> AscgParticipationPage
+ */
+import type { AscgParticipationFilters, AscgParticipationPage } from '../../types/mis';
+
+export async function fetchAscgParticipation(
+  filters: AscgParticipationFilters = {},
+  signal?: AbortSignal,
+): Promise<AscgParticipationPage> {
+  const { search, school, year, page = 1, limit = 20 } = filters;
+  const requestPage = Number(page) || 1;
+  const requestLimit = Number(limit ?? 20) || 20;
+
+  const requestParams = {
+    search: (search ?? '').trim() || undefined,
+    school: school ?? undefined,
+    year: year ?? undefined,
+    page: requestPage,
+    limit: requestLimit,
+  };
+
+  return getOrFallback(withParams('/ascg-participation', requestParams), { signal });
+}

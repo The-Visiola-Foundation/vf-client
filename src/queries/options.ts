@@ -1,6 +1,7 @@
 import { queryOptions } from '@tanstack/react-query';
 import {
   fetchAscgAcademic,
+  fetchAscgParticipation,
   fetchBoardSummary,
   fetchCbcOutcomes,
   fetchCbcSummary,
@@ -22,6 +23,7 @@ import {
 } from '../lib/api';
 import type {
   AscgAcademicParams,
+  AscgParticipationFilters,
   CbcOutcomeParams,
   ProgrammeSpendParams,
   QualityIssuesParams,
@@ -63,6 +65,15 @@ export const queryOptionFactories = {
         filters as Record<string, string | number | boolean | undefined>,
       ),
       queryFn: ({ signal }) => fetchRegisterPage(filters, signal),
+      placeholderData: (prev) => prev,
+    }),
+
+  ascgParticipation: (filters: AscgParticipationFilters = {}) =>
+    queryOptions({
+      queryKey: queryKeys.ascgParticipation(
+        filters as Record<string, string | number | boolean | undefined>,
+      ),
+      queryFn: ({ signal }) => fetchAscgParticipation(filters, signal),
       placeholderData: (prev) => prev,
     }),
 

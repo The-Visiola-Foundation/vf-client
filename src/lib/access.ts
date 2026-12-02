@@ -7,6 +7,7 @@ export type PageId =
   | 'cbc'
   | 'sc'
   | 'register'
+  | 'filters'
   | 'quality'
   | 'board'
   | 'proposed';
@@ -22,12 +23,14 @@ export interface PageDef {
   id: PageId;
   label: string;
   group: string;
+  /** When true, the page is routable but hidden from the Rail menu. */
+  hidden?: boolean;
 }
 
 /* ── Access model. Mirrors the SQL grants; the database is what enforces
       it for real, this only decides what the interface offers. ─────── */
 export const ACCESS: Record<Role, PageId[]> = {
-  admin: ['overview', 'reach', 'ascg', 'cbc', 'sc', 'register', 'quality', 'board', 'proposed'],
+  admin: ['overview', 'reach', 'ascg', 'cbc', 'sc', 'register', 'filters', 'quality', 'board', 'proposed'],
   staff: ['overview', 'reach', 'ascg', 'cbc', 'sc', 'quality', 'proposed'],
   board: ['board'],
 };
@@ -45,6 +48,7 @@ export const PAGES: PageDef[] = [
   { id: 'cbc', label: 'Coding Boot Camp', group: 'Programmes' },
   { id: 'sc', label: 'STEM Camps', group: 'Programmes' },
   { id: 'register', label: 'Student register', group: 'Records' },
+  { id: 'filters', label: 'ASCG participation', group: 'Records', hidden: true },
   // { id: 'quality', label: 'Data quality', group: 'Records' },
   { id: 'board', label: 'Board summary', group: 'Governance' },
   // { id: 'proposed', label: 'Metrics to add', group: 'Governance' },
