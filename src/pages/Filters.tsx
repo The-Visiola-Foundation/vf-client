@@ -118,7 +118,7 @@ export function Filters(_props: { data?: unknown }) {
           >
             <option value="">All schools</option>
             {availableSchools.map((s) => (
-              <option key={s.id} value={s.school}>{s.school}</option>
+              <option key={s.id} value={s.id}>{s.school}</option>
             ))}
           </select>
           <select
