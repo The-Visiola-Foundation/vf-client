@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import type { AscgParticipationFilters, School } from '../types/mis';
 import { fmt } from '../lib/format';
@@ -47,24 +46,9 @@ export function Filters(_props: { data?: unknown }) {
   const [params, setParams] = useSearchParams();
 
   const text = params.get('name') ?? params.get('q') ?? '';
-  const [localText, setLocalText] = useState(text);
-
-  useEffect(() => {
-    setLocalText(text);
-  }, [text]);
   const schoolId = params.get('schoolId') ?? '';
-  const [localSchoolId, setLocalSchoolId] = useState(schoolId);
-
   const yearRaw = params.get('year') ?? '';
-  const [localYearRaw, setLocalYearRaw] = useState(yearRaw);
-
-  useEffect(() => {
-    setLocalSchoolId(schoolId);
-  }, [schoolId]);
-
-  useEffect(() => {
-    setLocalYearRaw(yearRaw);
-  }, [yearRaw]);
+  const year = yearRaw !== '' ? Number(yearRaw) : undefined;
   const page = Number(params.get('page') ?? '1') || 1;
   const pageSize = Number(params.get('limit') ?? params.get('page_size') ?? '20') || 20;
 
@@ -72,9 +56,9 @@ export function Filters(_props: { data?: unknown }) {
   const availableSchools = normalizeSchools(schoolsQuery.data);
 
   const query = useAscgParticipationPage({
-    search: localText,
-    schoolId: localSchoolId,
-    year: localYearRaw !== '' ? Number(localYearRaw) : undefined,
+    search: text,
+    schoolId,
+    year,
     page,
     limit: pageSize,
   });
@@ -145,21 +129,25 @@ export function Filters(_props: { data?: unknown }) {
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            applyPatch({ search: localText, schoolId: localSchoolId, year: localYearRaw !== '' ? Number(localYearRaw) : undefined });
+            const form = e.currentTarget;
+            const search = (form.elements.namedItem('search') as HTMLInputElement).value;
+            const schoolIdVal = (form.elements.namedItem('schoolId') as HTMLSelectElement).value;
+            const yearVal = (form.elements.namedItem('year') as HTMLSelectElement).value;
+            applyPatch({ search, schoolId: schoolIdVal, year: yearVal !== '' ? Number(yearVal) : undefined });
           }}
           className="flex flex-wrap items-center gap-2.5"
         >
           <input
+            name="search"
             type="search"
-            value={localText}
+            defaultValue={text}
             placeholder="Search by student name"
             style={{ minWidth: 260 }}
-            onChange={(e) => setLocalText(e.target.value)}
             className="rounded-[7px] border border-line-2 bg-card px-2.5 py-[7px] text-[13px] text-ink"
           />
           <select
-            value={localSchoolId}
-            onChange={(e) => setLocalSchoolId(e.target.value)}
+            name="schoolId"
+            defaultValue={schoolId}
             className="rounded-[7px] border border-line-2 bg-card px-2.5 py-[7px] text-[13px] text-ink"
           >
             <option value="">All schools</option>
@@ -168,8 +156,8 @@ export function Filters(_props: { data?: unknown }) {
             ))}
           </select>
           <select
-            value={localYearRaw}
-            onChange={(e) => setLocalYearRaw(e.target.value)}
+            name="year"
+            defaultValue={yearRaw}
             className="rounded-[7px] border border-line-2 bg-card px-2.5 py-[7px] text-[13px] text-ink"
           >
             <option value="">All years</option>
