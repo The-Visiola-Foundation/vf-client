@@ -35,5 +35,5 @@ export async function fetchAscgParticipation(
     limit: requestLimit,
   };
 
-  return getOrFallback(withParams('/ascg-participation', requestParams), { signal });
+  return getOrFallback(withParams('/ascg-participation/filters', requestParams), { signal });
 }

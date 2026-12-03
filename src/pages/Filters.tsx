@@ -125,7 +125,7 @@ export function Filters(_props: { data?: unknown }) {
         Search, review and manage ASCG participation records by student name, school and year.
       </Lede>
 
-      <div className="mb-3.25 flex flex-wrap items-center gap-2.5">
+      <div className="mb-3.25 flex flex-wrap items-center gap-2.5 justify-between">
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -172,13 +172,15 @@ export function Filters(_props: { data?: unknown }) {
           >
             Search
           </button>
-          <a
-            href="/ascg"
-            className="rounded-[7px] border border-line-2 bg-card px-3.25 py-1.75 text-[13px] font-semibold text-ink hover:bg-line-2"
-          >
-            Go back to ASCG page
-          </a>
+
         </form>
+
+        <a
+          href="/ascg"
+          className="rounded-[7px] border border-line-2 bg-card px-3.25 py-1.75 text-[13px] font-semibold text-ink hover:bg-line-2"
+        >
+          Go back to ASCG page
+        </a>
       </div>
 
       {query.isFetching && !isInitialLoad ? (

@@ -21,6 +21,17 @@ export function ageOf(dob: unknown): number | null {
   return a < 0 || a > 100 ? null : a;
 }
 
+//write a function that formats dates in the format of "dd/mm/yyyy" or returns an em dash if the date is invalid or missing
+export function fmtDate(d: unknown): string {
+  if (d === null || d === undefined || d === '') return '—';
+  const date = new Date(String(d));
+  if (Number.isNaN(date.getTime())) return '—';
+  const day = String(date.getDate()).padStart(2, '0');
+  const month = String(date.getMonth() + 1).padStart(2, '0'); // Months are zero-based
+  const year = date.getFullYear();
+  return `${day}-${month}-${year}`;
+}
+
 /** A value is "blank" when it was never collected — never confused with zero. */
 export function isBlank(v: unknown): boolean {
   return v === null || v === undefined || v === '';

@@ -87,10 +87,20 @@ export function RegisterTable({
                   <button
                     type="button"
                     onClick={() =>
-                      navigate({
-                        pathname: `/students/${encodeURIComponent(r.id)}`,
-                        search: location.search,
-                      })
+                      navigate(
+                        {
+                          pathname: `/students/${encodeURIComponent(r.id)}`,
+                          search: location.search,
+                        },
+                        {
+                          state: {
+                            from: {
+                              pathname: location.pathname,
+                              search: location.search,
+                            },
+                          },
+                        }
+                      )
                     }
                     className="rounded-[7px] border border-line-2 bg-card px-3 py-1.5 font-semibold text-ink transition hover:border-vf-blue hover:text-vf-blue"
                   >

@@ -896,6 +896,13 @@ export function StudentPage({ studentId: explicitId }: { studentId?: string }) {
   const queryClient = useQueryClient();
   const id = explicitId ?? pathId ?? '';
 
+  // Remember where the user came from so the Back button returns
+  // to the exact page (and filters) they were on. Falls back to the
+  // register for direct visits / refreshes.
+  const returnTo =
+    location.state?.from ?? { pathname: '/register', search: '' };
+  const backToRegister = returnTo.pathname === '/register';
+
   const schools = useSchools();
   // const tracks = useTracks()
 
@@ -954,10 +961,10 @@ export function StudentPage({ studentId: explicitId }: { studentId?: string }) {
         </Notice>
         <button
           type="button"
-          onClick={() => navigate({ pathname: '/register', search: location.search })}
+          onClick={() => navigate(returnTo)}
           className="mt-4 rounded-[7px] border border-line-2 bg-card px-3 py-2 text-[12px] font-semibold text-ink"
         >
-          ← Back to register
+          {backToRegister ? '← Back to register' : '← Back'}
         </button>
       </>
     );
@@ -987,10 +994,10 @@ export function StudentPage({ studentId: explicitId }: { studentId?: string }) {
         </Notice>
         <button
           type="button"
-          onClick={() => navigate({ pathname: '/register', search: location.search })}
+          onClick={() => navigate(returnTo)}
           className="mt-4 rounded-[7px] border border-line-2 bg-card px-3 py-2 text-[12px] font-semibold text-ink"
         >
-          ← Back to register
+          {backToRegister ? '← Back to register' : '← Back'}
         </button>
       </>
     );
@@ -1105,10 +1112,10 @@ export function StudentPage({ studentId: explicitId }: { studentId?: string }) {
 
         <button
           type="button"
-          onClick={() => navigate({ pathname: '/register', search: location.search })}
+          onClick={() => navigate(returnTo)}
           className="rounded-[7px] border border-line-2 bg-card px-3 py-2 text-[12px] font-semibold text-ink hover:bg-paper"
         >
-          ← Back to register
+          {backToRegister ? '← Back to register' : '← Back'}
         </button>
       </div>
 

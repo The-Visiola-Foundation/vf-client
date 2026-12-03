@@ -273,6 +273,8 @@ export interface AscgParticipationRow {
   studentId: string;
   firstName: string;
   lastName: string;
+  dateOfBirth?: string | null;
+  age?: number | null;
   school: string;
   year: number;
   parentalConsent?: boolean | null;
