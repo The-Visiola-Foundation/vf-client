@@ -18,6 +18,8 @@ import type {
   CbcGraduatePatch,
   CbcOutcome,
   CbcOutcomeParams,
+  CbcParticipationFilters,
+  CbcParticipationPage,
   CbcResponse,
   CbcSummary,
   NewCbcGraduate,
@@ -79,6 +81,36 @@ export async function fetchCbcOutcomes(
   signal?: AbortSignal,
 ): Promise<CbcResponse> {
   return apiRequest<CbcResponse>(withParams('/cbc-participation', params), { signal });
+}
+
+export async function fetchCbcParticipation(
+  filters: CbcParticipationFilters = {},
+  signal?: AbortSignal,
+): Promise<CbcParticipationPage> {
+  const { search, country, year, track, page = 1, limit = 20 } = filters;
+  const requestPage = Number(page) || 1;
+  const requestLimit = Number(limit ?? 20) || 20;
+
+  const requestParams = {
+    search: (search ?? '').trim() || undefined,
+    country: country ?? undefined,
+    year: year ?? undefined,
+    track: track ?? undefined,
+    page: requestPage,
+    limit: requestLimit,
+  };
+
+  if (!isBackendConfigured) {
+    return {
+      data: [],
+      totalCount: 0,
+      page: requestPage,
+      limit: requestLimit,
+      totalPages: 0,
+      countryBreakdown: [],
+    };
+  }
+  return apiRequest<CbcParticipationPage>(withParams('/cbc-participation/filters', requestParams), { signal });
 }
 
 export async function createCbcOutcome(input: NewCbcOutcome): Promise<CbcOutcome> {

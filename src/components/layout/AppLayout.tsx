@@ -26,6 +26,8 @@ import { Cbc } from '../../pages/Cbc';
 import { SC } from '../../pages/Sc';
 import { Register } from '../../pages/Register';
 import { Filters } from '../../pages/Filters';
+import { CbcParticipation } from '../../pages/CbcParticipation';
+import { ScParticipation } from '../../pages/ScParticipation';
 import { Quality } from '../../pages/Quality';
 import { Board } from '../../pages/Board';
 import { Proposed } from '../../pages/Proposed';
@@ -393,6 +395,10 @@ export function AppLayout() {
             <RegisterRoute roleLabelText={label} />
           ) : page === 'filters' ? (
             <FiltersRoute roleLabelText={label} />
+          ) : page === 'cbc-participation' ? (
+            <CbcParticipation data={undefined} />
+          ) : page === 'sc-participation' ? (
+            <ScParticipation data={undefined} />
           ) : page === 'board' ? (
             <BoardRoute roleLabelText={label} />
           ) : page === 'ascg' ? (

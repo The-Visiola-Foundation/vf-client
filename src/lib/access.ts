@@ -8,6 +8,8 @@ export type PageId =
   | 'sc'
   | 'register'
   | 'filters'
+  | 'cbc-participation'
+  | 'sc-participation'
   | 'quality'
   | 'board'
   | 'proposed';
@@ -30,8 +32,8 @@ export interface PageDef {
 /* ── Access model. Mirrors the SQL grants; the database is what enforces
       it for real, this only decides what the interface offers. ─────── */
 export const ACCESS: Record<Role, PageId[]> = {
-  admin: ['overview', 'reach', 'ascg', 'cbc', 'sc', 'register', 'filters', 'quality', 'board', 'proposed'],
-  staff: ['overview', 'reach', 'ascg', 'cbc', 'sc', 'quality', 'proposed'],
+  admin: ['overview', 'reach', 'ascg', 'cbc', 'sc', 'register', 'filters', 'cbc-participation', 'sc-participation', 'quality', 'board', 'proposed'],
+  staff: ['overview', 'reach', 'ascg', 'cbc', 'sc', 'cbc-participation', 'sc-participation', 'quality', 'proposed'],
   board: ['board'],
 };
 
@@ -49,6 +51,8 @@ export const PAGES: PageDef[] = [
   { id: 'sc', label: 'STEM Camps', group: 'Programmes' },
   { id: 'register', label: 'Student register', group: 'Records' },
   { id: 'filters', label: 'ASCG participation', group: 'Records', hidden: true },
+  { id: 'cbc-participation', label: 'CBC participation', group: 'Records', hidden: true },
+  { id: 'sc-participation', label: 'STEM Camps participation', group: 'Records', hidden: true },
   // { id: 'quality', label: 'Data quality', group: 'Records' },
   { id: 'board', label: 'Board summary', group: 'Governance' },
   // { id: 'proposed', label: 'Metrics to add', group: 'Governance' },

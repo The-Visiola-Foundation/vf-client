@@ -1,4 +1,5 @@
 
+import { NavLink } from 'react-router-dom';
 import {
   Eyebrow,
   Grid4,
@@ -28,6 +29,15 @@ export function SC({ data, year }: { data: SCResponse, year: number }) {
       <Lede>
         Students enrolled in the STEM Summer Camp and the December STEM Camps in {yearLabel(year)}.
       </Lede>
+
+      <div className="mb-3.25 flex items-center gap-2.5">
+        <NavLink
+          to="/sc-participation"
+          className="rounded-[7px] border border-line-2 bg-card px-3 py-1.5 text-[13px] font-semibold text-ink hover:bg-line-2"
+        >
+          View STEM Camps participation records
+        </NavLink>
+      </div>
 
       <SectionHeading>Enrolment overview</SectionHeading>
       <Grid4>

@@ -4,12 +4,14 @@ import type {
   CbcGraduate,
   CbcGraduatePatch,
   CbcOutcome,
+  CbcParticipationFilters,
   MisData,
   NewCbcGraduate,
   NewCbcOutcome,
   RegisterFilters,
   RegisterPage,
   RosterRow,
+  ScParticipationFilters,
 } from '../types/mis';
 import { registerBlankRow } from '../lib/registerColumns';
 import {
@@ -56,6 +58,20 @@ export function useRegisterPage(filters: RegisterFilters = {}) {
  */
 export function useAscgParticipationPage(filters: AscgParticipationFilters = {}) {
   return useQuery(queryOptionFactories.ascgParticipation(filters));
+}
+
+/**
+ * One paginated CBC participation page for the /cbc-participation view.
+ */
+export function useCbcParticipationPage(filters: CbcParticipationFilters = {}) {
+  return useQuery(queryOptionFactories.cbcParticipation(filters));
+}
+
+/**
+ * One paginated SC participation page for the /sc-participation view.
+ */
+export function useScParticipationPage(filters: ScParticipationFilters = {}) {
+  return useQuery(queryOptionFactories.scParticipation(filters));
 }
 
 /**

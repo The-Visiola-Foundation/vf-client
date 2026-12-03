@@ -282,6 +282,66 @@ export interface AscgParticipationRow {
 
 export type AscgParticipationPage = Paged<AscgParticipationRow>;
 
+/* ── CBC participation filter page ───────────────────────────────────── */
+
+export interface CbcParticipationFilters extends PageParams {
+  search?: string;
+  country?: string;
+  year?: number;
+  track?: string;
+  limit?: number;
+}
+
+export interface CbcParticipationRow {
+  id: string;
+  studentId: string;
+  firstName: string;
+  lastName: string;
+  dateOfBirth?: string | null;
+  country: string;
+  year: number;
+  cohort?: string | null;
+  trackId?: string | null;
+  trackName?: string | null;
+}
+
+export interface CountryBreakdown {
+  country: string;
+  studentCount: number;
+}
+
+export interface CbcParticipationPage {
+  data: CbcParticipationRow[];
+  totalCount: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+  countryBreakdown: CountryBreakdown[];
+}
+
+/* ── SC participation filter page ────────────────────────────────────── */
+
+export interface ScParticipationFilters extends PageParams {
+  search?: string;
+  year?: number;
+  type?: string;
+  limit?: number;
+}
+
+export interface ScParticipationRow {
+  id: string;
+  studentId: string;
+  firstName: string;
+  lastName: string;
+  dateOfBirth?: string | null;
+  age?: number | null;
+  type: string | null;
+  year: number;
+  parentalConsent?: boolean | null;
+}
+
+export type ScParticipationPage = Paged<ScParticipationRow>;
+
 export interface RegisterCellPatch {
   uid: string;
   field: string;

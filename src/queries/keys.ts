@@ -29,6 +29,12 @@ export const queryKeys = {
   /** One paginated ASCG participation page for a filter set. */
   ascgParticipation: (filters?: Record<string, string | number | boolean | undefined>) =>
     ['mis', 'ascg-participation', filters ?? {}] as const,
+  /** One paginated CBC participation page for a filter set. */
+  cbcParticipation: (filters?: Record<string, string | number | boolean | undefined>) =>
+    ['mis', 'cbc-participation', filters ?? {}] as const,
+  /** One paginated SC participation page for a filter set. */
+  scParticipation: (filters?: Record<string, string | number | boolean | undefined>) =>
+    ['mis', 'sc-participation', filters ?? {}] as const,
   /** One student record by UID. */
   student: (id: string) => ['mis', 'student', id] as const,
   /** The set of `uid|field` pairs edited this session. */

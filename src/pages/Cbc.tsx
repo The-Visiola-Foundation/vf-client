@@ -1,4 +1,5 @@
 import { Loader } from 'lucide-react';
+import { NavLink } from 'react-router-dom';
 import { Card, Kpi, Notice } from '../components/ui/primitives';
 import {
   Eyebrow,
@@ -96,6 +97,15 @@ export function Cbc({ data, year }: { data: CbcResponse; year: number }) {
         How many girls enrolled in each Coding Boot Camp track in {yearLabel(year)}. A cohort
         breakdown appears when a single year is selected.
       </Lede>
+
+      <div className="mb-3.25 flex items-center gap-2.5">
+        <NavLink
+          to="/cbc-participation"
+          className="rounded-[7px] border border-line-2 bg-card px-3 py-1.5 text-[13px] font-semibold text-ink hover:bg-line-2"
+        >
+          View CBC participation records
+        </NavLink>
+      </div>
 
       <SectionHeading>Enrolment overview</SectionHeading>
       <Grid4>

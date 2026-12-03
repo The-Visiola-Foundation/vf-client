@@ -1,4 +1,4 @@
-import { useSearchParams } from 'react-router-dom';
+import { NavLink, useSearchParams } from 'react-router-dom';
 import type { AscgParticipationFilters, School } from '../types/mis';
 import { fmt } from '../lib/format';
 import { Notice } from '../components/ui/primitives';
@@ -175,13 +175,14 @@ export function Filters(_props: { data?: unknown }) {
 
         </form>
 
-        <a
-          href="/ascg"
+        <NavLink
+          to="/ascg"
           className="rounded-[7px] border border-line-2 bg-card px-3.25 py-1.75 text-[13px] font-semibold text-ink hover:bg-line-2"
         >
           Go back to ASCG page
-        </a>
+        </NavLink>
       </div>
+
 
       {query.isFetching && !isInitialLoad ? (
         <div

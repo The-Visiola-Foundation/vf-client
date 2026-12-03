@@ -4,6 +4,7 @@ import {
   fetchAscgParticipation,
   fetchBoardSummary,
   fetchCbcOutcomes,
+  fetchCbcParticipation,
   fetchCbcSummary,
   fetchMetricProposals,
   fetchOverview,
@@ -13,6 +14,7 @@ import {
   fetchReach,
   fetchRegisterPage,
   fetchSchools,
+  fetchScParticipation,
   fetchSscCamps,
   fetchSscCompare,
   fetchSscImpact,
@@ -25,10 +27,12 @@ import type {
   AscgAcademicParams,
   AscgParticipationFilters,
   CbcOutcomeParams,
+  CbcParticipationFilters,
   ProgrammeSpendParams,
   QualityIssuesParams,
   ReachParams,
   RegisterFilters,
+  ScParticipationFilters,
 } from '../types/mis';
 import { queryKeys } from './keys';
 
@@ -74,6 +78,24 @@ export const queryOptionFactories = {
         filters as Record<string, string | number | boolean | undefined>,
       ),
       queryFn: ({ signal }) => fetchAscgParticipation(filters, signal),
+      placeholderData: (prev) => prev,
+    }),
+
+  cbcParticipation: (filters: CbcParticipationFilters = {}) =>
+    queryOptions({
+      queryKey: queryKeys.cbcParticipation(
+        filters as Record<string, string | number | boolean | undefined>,
+      ),
+      queryFn: ({ signal }) => fetchCbcParticipation(filters, signal),
+      placeholderData: (prev) => prev,
+    }),
+
+  scParticipation: (filters: ScParticipationFilters = {}) =>
+    queryOptions({
+      queryKey: queryKeys.scParticipation(
+        filters as Record<string, string | number | boolean | undefined>,
+      ),
+      queryFn: ({ signal }) => fetchScParticipation(filters, signal),
       placeholderData: (prev) => prev,
     }),
 

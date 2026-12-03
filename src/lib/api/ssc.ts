@@ -12,6 +12,10 @@
  * configured the same functions hit the real paths. Components and hooks never
  * branch on the mode — they just call these functions.
  */
+import type {
+  ScParticipationFilters,
+  ScParticipationPage,
+} from '../../types/mis';
 import { SCResponse } from '../../types/mis';
 import type {
   SscCompareResponse,
@@ -20,6 +24,7 @@ import type {
 } from '../../types/ssc';
 import { apiRequest } from './client';
 import { getOrFallback, withParams } from './shared';
+// import { isBackendConfigured } from './config';
 
 /** All camps, with a `hasResults` flag the UI uses to pick its view. */
 export async function fetchSscCamps(
@@ -28,6 +33,25 @@ export async function fetchSscCamps(
   return apiRequest<SCResponse>(withParams('/sc-participation', params),
     { signal }
   );
+}
+
+export async function fetchScParticipation(
+  filters: ScParticipationFilters = {},
+  signal?: AbortSignal,
+): Promise<ScParticipationPage> {
+  const { search, year, type, page = 1, limit = 20 } = filters;
+  const requestPage = Number(page) || 1;
+  const requestLimit = Number(limit ?? 20) || 20;
+
+  const requestParams = {
+    search: (search ?? '').trim() || undefined,
+    year: year ?? undefined,
+    type: type ?? undefined,
+    page: requestPage,
+    limit: requestLimit,
+  };
+
+  return apiRequest<ScParticipationPage>(withParams('/sc-participation/filters', requestParams), { signal });
 }
 
 /** One camp's full impact payload, or `null` when no results exist. */
