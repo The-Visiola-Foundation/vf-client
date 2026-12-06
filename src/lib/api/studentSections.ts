@@ -58,7 +58,7 @@ export interface CbcProfilePayload {
 
 export interface AscgParticipationPayload {
   schoolId: string;
-  type?: Nullable<string>;
+  type: 'ASCG';
   class?: Nullable<string>;
   year: number;
 }

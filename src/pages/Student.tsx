@@ -351,7 +351,7 @@ const sectionFields: Record<SectionEditorType, FormField[]> = {
     { name: 'careerChoice1', label: 'Career aspiration 1' },
     { name: 'careerChoice2', label: 'Career aspiration 2' },
     { name: 'parentalConsent', label: 'Parental consent', type: 'checkbox' },
-    { name: 'year', label: 'Year', type: 'number' },
+    // { name: 'year', label: 'Year', type: 'number' },
   ],
   'cbc-profile': [
     { name: 'school', label: 'School' },
@@ -495,7 +495,6 @@ function StudentInformationModal({
     address: student.address ?? '',
     country: student.country ?? '',
     yearJoined: student.yearJoined?.toString() ?? '',
-    consent: toConsentChoice(student.consent as boolean | null | undefined),
   }));
   const [form, setForm] = useState(initial);
 
@@ -537,7 +536,6 @@ function StudentInformationModal({
           country: form.country.trim() || null,
           yearJoined: form.yearJoined ? Number(form.yearJoined) : null,
           // null means "not recorded". Confirm the API accepts null here.
-          consent: fromConsentChoice(form.consent),
         },
       });
 
@@ -583,7 +581,7 @@ function StudentInformationModal({
             </label>
           ))}
 
-          <label className="col-span-full block">
+          {/* <label className="col-span-full block">
             <span className="mb-1 block text-[12px] font-semibold text-ink-2">
               Data protection consent (NDPA)
             </span>
@@ -596,7 +594,7 @@ function StudentInformationModal({
               <option value="yes">Recorded</option>
               <option value="no">Not given</option>
             </select>
-          </label>
+          </label> */}
         </div>
 
         {error && (
@@ -760,7 +758,7 @@ function SectionFormModal({
         case 'ascg-participation': {
           const payload: AscgParticipationPayload = {
             schoolId: optionalString('schoolId')!,
-            type: optionalString('type'),
+            type: 'ASCG',
             class: optionalString('class'),
             year: year!,
           };
@@ -1146,7 +1144,7 @@ export function StudentPage({ studentId: explicitId }: { studentId?: string }) {
   }
 
   const student = query.data as Student;
-  const consent = (student.consent ?? null) as boolean | null;
+  //const consent = (student.consent ?? null) as boolean | null;
   const displayName =
     [student.firstName, student.lastName].filter(Boolean).join(' ') ||
     `Student ${student.id}`;
@@ -1169,7 +1167,7 @@ export function StudentPage({ studentId: explicitId }: { studentId?: string }) {
     { label: 'Home address', value: student.address },
     { label: 'Email address', value: student.email },
     { label: 'Phone number', value: student.phone },
-    { label: 'Data protection consent (NDPA)', value: consentLabel(consent) },
+    // { label: 'Data protection consent (NDPA)', value: consentLabel(consent) },
   ];
 
   const ascg = student.ascgProfile;
@@ -1241,7 +1239,6 @@ export function StudentPage({ studentId: explicitId }: { studentId?: string }) {
   }
 
   const programmeLabels = { ASCG: 'ASCG', CBC: 'CBC', SC: 'STEM Camps' } as const;
-  const venueHeaders = { ASCG: 'School', CBC: 'School (from profile)', SC: '' } as const;
 
 
   function openDelete(request: DeleteRequest) {
@@ -1340,11 +1337,11 @@ export function StudentPage({ studentId: explicitId }: { studentId?: string }) {
             sub="Across all programmes"
             accent="green"
           />
-          <Kpi
+          {/* <Kpi
             label="Data protection consent"
             value={consentLabel(consent)}
             accent={consent === true ? 'green' : 'red'}
-          />
+          /> */}
         </Grid4>
       </div>
 
@@ -1470,7 +1467,6 @@ export function StudentPage({ studentId: explicitId }: { studentId?: string }) {
             ] as const
           ).map(([program, editorType]) => {
             const records = groupedParticipations[program];
-            const showVenue = program !== 'SC';
 
             return (
               <div key={program} className="mb-6">
@@ -1498,8 +1494,11 @@ export function StudentPage({ studentId: explicitId }: { studentId?: string }) {
                       <thead>
                         <tr>
                           <Th>Year</Th>
-                          <Th>Details</Th>
-                          {showVenue && <Th>{venueHeaders[program]}</Th>}
+                          {program === 'ASCG' && <Th>School</Th>}
+                          {program === 'ASCG' && <Th>Class</Th>}
+                          {program === 'CBC' && <Th>Cohort</Th>}
+                          {program === 'CBC' && <Th>Track</Th>}
+                          {program === 'SC' && <Th>Camp Type</Th>}
                           <Th>Actions</Th>
                         </tr>
                       </thead>
@@ -1507,8 +1506,21 @@ export function StudentPage({ studentId: explicitId }: { studentId?: string }) {
                         {records.map((record) => (
                           <Tr key={record.id}>
                             <Td className="font-mono text-[12px]">{record.year}</Td>
-                            <Td>{record.detail}</Td>
-                            {showVenue && <Td>{formatValue(record.venue)}</Td>}
+                            {program === 'ASCG' && (
+                              <>
+                                <Td>{formatValue(record.venue)}</Td>
+                                <Td>{formatValue(record.raw.class)}</Td>
+                              </>
+                            )}
+                            {program === 'CBC' && (
+                              <>
+                                <Td>{formatCohort(record.raw.cohort) ?? <Blank />}</Td>
+                                <Td>{formatValue(record.raw.track)}</Td>
+                              </>
+                            )}
+                            {program === 'SC' && (
+                              <Td>{formatCampType(record.raw.type)}</Td>
+                            )}
                             <Td>
                               <div className="flex items-center gap-3">
                                 <button
