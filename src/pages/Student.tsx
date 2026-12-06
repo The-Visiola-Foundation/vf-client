@@ -59,7 +59,7 @@ interface FormField {
 }
 
 
-type ConsentChoice = 'unknown' | 'yes' | 'no';
+// type ConsentChoice = 'unknown' | 'yes' | 'no';
 
 const inputClass =
   'w-full rounded-[6px] border border-line-2 bg-card px-3 py-2 text-[13px] text-ink outline-none focus:border-vf-blue';
