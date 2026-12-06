@@ -1,8 +1,15 @@
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import type { School, Student } from '../types/mis';
-import { useSaveStudentSection, useSchools, useUpdateStudent } from '../queries/useRegister';
+import type { School, Student, Track } from '../types/mis';
+import {
+  useDeleteStudent,
+  useDeleteStudentSection,
+  useSaveStudentSection,
+  useSchools,
+  useTracks,
+  useUpdateStudent,
+} from '../queries/useRegister';
 import type {
   AscgParticipationPayload,
   AscgProfilePayload,
@@ -18,11 +25,8 @@ import { Blank, Card, Kpi, Notice } from '../components/ui/primitives';
 import { Table, TableWrap, Td, Th, Tr } from '../components/ui/table';
 
 /**
- * Set to false to disable the profile and enrolment edit buttons.
- * Saving for these sections is not connected yet: see `submit` in SectionFormModal.
+ * CRUD editing is enabled for all section types.
  */
-const SECTION_EDITING_AVAILABLE = true;
-const EDITING_UNAVAILABLE_HINT = 'Editing this section is not available yet';
 
 type EditorType =
   | 'student'
@@ -48,7 +52,7 @@ interface ParticipationRecord {
 interface FormField {
   name: string;
   label: string;
-  /** Any HTML input type, plus 'checkbox' and 'school' (a dropdown of schools, value = school id). */
+  /** Any HTML input type, plus 'checkbox', 'school', and 'track' (a dropdown of schools, value = school id). */
   type?: string;
   placeholder?: string;
   options?: string[];
@@ -154,6 +158,25 @@ function normalizeSchools(raw: unknown): School[] {
  * Works out which school id a saved record points at, so the edit form can preselect it.
  * Tries `schoolId`, then a nested `school.id`, then matches `schoolName` against the school list.
  */
+function normalizeTracks(raw: unknown): Track[] {
+  let value: unknown = raw;
+
+  for (let i = 0; i < 3; i++) {
+    if (value && typeof value === 'object' && !Array.isArray(value)) {
+      const obj = value as Record<string, unknown>;
+      if ('json' in obj) value = obj.json;
+      else if ('data' in obj) value = obj.data;
+      else break;
+    }
+  }
+
+  if (Array.isArray(value) && Array.isArray(value[0])) value = value[0];
+
+  return Array.isArray(value)
+    ? (value as Track[]).filter((track) => track && Number.isFinite(track.id) && typeof track.track === 'string')
+    : [];
+}
+
 function resolveSchoolId(raw: Record<string, unknown>, schools: School[]): string {
   if (typeof raw.schoolId === 'string' && raw.schoolId) return raw.schoolId;
 
@@ -351,8 +374,7 @@ const sectionFields: Record<SectionEditorType, FormField[]> = {
   ],
   'cbc-participation': [
     { name: 'cohort', label: 'Cohort', options: ['one', 'two', 'weekend'] },
-    { name: 'track', label: 'Track' },
-    { name: 'trackId', label: 'Track ID' },
+    { name: 'trackId', label: 'Track', type: 'track' },
     { name: 'year', label: 'Year', type: 'number' },
   ],
   'sc-participation': [
@@ -596,12 +618,14 @@ function SectionFormModal({
   student,
   record,
   schools,
+  tracks,
   onClose,
 }: {
   type: SectionEditorType;
   student: Student;
   record?: ParticipationRecord;
   schools: School[];
+  tracks: Track[];
   /** `saved` is true only after a successful save. */
   onClose: (saved: boolean) => void;
 }) {
@@ -744,8 +768,9 @@ function SectionFormModal({
           break;
         }
         case 'cbc-participation': {
+          const selectedTrack = tracks.find((track) => String(track.id) === optionalString('trackId'));
           const payload: CbcParticipationPayload = {
-            track: optionalString('track'),
+            track: selectedTrack?.track ?? optionalString('track'),
             trackId: optionalString('trackId'),
             cohort: optionalString('cohort'),
             year: year!,
@@ -833,6 +858,28 @@ function SectionFormModal({
                         ))}
                       </select>
                     </>
+                  ) : field.type === 'track' ? (
+                    <>
+                      <span className="mb-1 block text-[12px] font-semibold text-ink-2">
+                        {field.label}
+                      </span>
+                      <select
+                        value={current}
+                        required
+                        onChange={(e) => setField(field.name, e.target.value)}
+                        className={inputClass}
+                      >
+                        <option value="">Select a track</option>
+                        {tracks.map((track) => (
+                          <option key={track.id} value={String(track.id)}>
+                            {track.track}
+                          </option>
+                        ))}
+                      </select>
+                      {tracks.length === 0 && (
+                        <p className="mt-1 text-[11px] text-muted">Tracks could not be loaded.</p>
+                      )}
+                    </>
                   ) : field.options ? (
                     <>
                       <span className="mb-1 block text-[12px] font-semibold text-ink-2">
@@ -887,6 +934,95 @@ function SectionFormModal({
   );
 }
 
+// ---- delete confirmation ----------------------------------------------------
+
+type DeletableSectionType =
+  | 'ascg-profile'
+  | 'cbc-profile'
+  | 'ascg-participation'
+  | 'cbc-participation'
+  | 'sc-participation';
+
+interface DeleteRequest {
+  kind: 'student' | 'section';
+  title: string;
+  description: string;
+  sectionType?: DeletableSectionType;
+  recordId?: number;
+}
+
+function DeleteConfirmationModal({
+  request,
+  pending,
+  error,
+  onCancel,
+  onConfirm,
+}: {
+  request: DeleteRequest;
+  pending: boolean;
+  error: string | null;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  const titleId = useId();
+
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (event.key === 'Escape' && !pending) onCancel();
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onCancel, pending]);
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
+      className="fixed inset-0 z-60 flex items-center justify-center bg-black/60 p-4"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget && !pending) onCancel();
+      }}
+    >
+      <div className="w-full max-w-md rounded-card border border-line bg-card shadow-xl">
+        <div className="border-b border-line px-5 py-4">
+          <h2 id={titleId} className="text-[16px] font-semibold text-ink">
+            {request.title}
+          </h2>
+        </div>
+        <div className="px-5 py-5">
+          <p className="text-[13px] leading-6 text-ink-2">{request.description}</p>
+          {error && (
+            <div className="mt-4">
+              <Notice variant="err" title="Delete failed">
+                <p>{error}</p>
+              </Notice>
+            </div>
+          )}
+        </div>
+        <div className="flex justify-end gap-2 border-t border-line bg-paper px-5 py-3">
+          <button
+            type="button"
+            onClick={onCancel}
+            disabled={pending}
+            className="rounded-[7px] border border-line-2 bg-card px-3.5 py-2 text-[12px] font-semibold text-ink disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={onConfirm}
+            disabled={pending}
+            className="rounded-[7px] bg-vf-red px-4 py-2 text-[12px] font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {pending ? 'Deleting…' : 'Delete'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ---- page -------------------------------------------------------------------
 
 export function StudentPage({ studentId: explicitId }: { studentId?: string }) {
@@ -904,11 +1040,12 @@ export function StudentPage({ studentId: explicitId }: { studentId?: string }) {
   const backToRegister = returnTo.pathname === '/register';
 
   const schools = useSchools();
-  // const tracks = useTracks()
+  const tracks = useTracks();
 
   // Memoised so the options array keeps the same identity between renders.
   // Must stay above the early returns below (hooks cannot be called conditionally).
   const schoolOptions = useMemo(() => normalizeSchools(schools.data), [schools.data]);
+  const trackOptions = useMemo(() => normalizeTracks(tracks.data), [tracks.data]);
 
   const [editor, setEditor] = useState<{
     type: EditorType;
@@ -919,6 +1056,11 @@ export function StudentPage({ studentId: explicitId }: { studentId?: string }) {
     ...queryOptionFactories.student(id),
     enabled: Boolean(id),
   });
+
+  const deleteStudent = useDeleteStudent();
+  const deleteSection = useDeleteStudentSection();
+  const [deleteRequest, setDeleteRequest] = useState<DeleteRequest | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const eyebrow = <Eyebrow>Records · restricted to key staff</Eyebrow>;
 
@@ -1101,6 +1243,49 @@ export function StudentPage({ studentId: explicitId }: { studentId?: string }) {
   const programmeLabels = { ASCG: 'ASCG', CBC: 'CBC', SC: 'STEM Camps' } as const;
   const venueHeaders = { ASCG: 'School', CBC: 'School (from profile)', SC: '' } as const;
 
+
+  function openDelete(request: DeleteRequest) {
+    setDeleteError(null);
+    setDeleteRequest(request);
+  }
+
+  function closeDeleteConfirmation() {
+    if (deleteStudent.isPending || deleteSection.isPending) return;
+    setDeleteRequest(null);
+    setDeleteError(null);
+  }
+
+  async function confirmDelete() {
+    if (!deleteRequest) return;
+    setDeleteError(null);
+
+    try {
+      if (deleteRequest.kind === 'student') {
+        await deleteStudent.mutateAsync(student.id);
+        setDeleteRequest(null);
+        navigate(returnTo);
+        return;
+      }
+
+      if (!deleteRequest.sectionType || deleteRequest.recordId === undefined) {
+        throw new Error('The record to delete is unavailable.');
+      }
+
+      await deleteSection.mutateAsync({
+        studentId: student.id,
+        type: deleteRequest.sectionType,
+        recordId: deleteRequest.recordId,
+      });
+      setDeleteRequest(null);
+    } catch (err) {
+      setDeleteError(
+        err instanceof Error && err.message
+          ? err.message
+          : 'The record could not be deleted. Try again.',
+      );
+    }
+  }
+
   return (
     <>
       {eyebrow}
@@ -1110,13 +1295,25 @@ export function StudentPage({ studentId: explicitId }: { studentId?: string }) {
           <PageTitle>{displayName}</PageTitle>
         </div>
 
-        <button
-          type="button"
-          onClick={() => navigate(returnTo)}
-          className="rounded-[7px] border border-line-2 bg-card px-3 py-2 text-[12px] font-semibold text-ink hover:bg-paper"
-        >
-          {backToRegister ? '← Back to register' : '← Back'}
-        </button>
+        <div className="flex items-center gap-2">
+          <SectionAction
+            label="Delete student"
+            onClick={() =>
+              openDelete({
+                kind: 'student',
+                title: 'Delete student?',
+                description: `This permanently deletes ${displayName} and all of their associated profiles and enrolments.`,
+              })
+            }
+          />
+          <button
+            type="button"
+            onClick={() => navigate(returnTo)}
+            className="rounded-[7px] border border-line-2 bg-card px-3 py-2 text-[12px] font-semibold text-ink hover:bg-paper"
+          >
+            {backToRegister ? '← Back to register' : '← Back'}
+          </button>
+        </div>
       </div>
 
       <div className="mt-6">
@@ -1155,7 +1352,9 @@ export function StudentPage({ studentId: explicitId }: { studentId?: string }) {
         {/* Student details */}
         <Card>
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <Heading>Student details</Heading>
+            <div>
+              <Heading>Student details</Heading>
+            </div>
             <SectionAction label="Edit details" onClick={() => openEditor('student')} />
           </div>
           <InfoTable rows={personalInfo} />
@@ -1170,12 +1369,27 @@ export function StudentPage({ studentId: explicitId }: { studentId?: string }) {
                 Family background, academic interests and career aspirations.
               </p>
             </div>
-            <SectionAction
-              label={ascg ? 'Edit profile' : 'Add profile'}
-              onClick={() => openEditor('ascg-profile')}
-              disabled={!SECTION_EDITING_AVAILABLE}
-              title={EDITING_UNAVAILABLE_HINT}
-            />
+            <div className="flex items-center gap-2">
+              <SectionAction
+                label={ascg ? 'Edit profile' : 'Add profile'}
+                onClick={() => openEditor('ascg-profile')}
+              />
+              {ascg && (
+                <SectionAction
+                  label="Delete profile"
+                  onClick={() =>
+                    openDelete({
+                      kind: 'section',
+                      title: 'Delete ASCG profile?',
+                      description: 'This will permanently delete the ASCG profile for this student.',
+                      sectionType: 'ascg-profile',
+                      recordId: ascg.id,
+                    })
+                  }
+                  disabled={deleteStudent.isPending || deleteSection.isPending}
+                />
+              )}
+            </div>
           </div>
 
           {ascg ? (
@@ -1207,12 +1421,27 @@ export function StudentPage({ studentId: explicitId }: { studentId?: string }) {
                 Technology background, programme completion and later outcomes.
               </p>
             </div>
-            <SectionAction
-              label={cbc ? 'Edit profile' : 'Add profile'}
-              onClick={() => openEditor('cbc-profile')}
-              disabled={!SECTION_EDITING_AVAILABLE}
-              title={EDITING_UNAVAILABLE_HINT}
-            />
+            <div className="flex items-center gap-2">
+              <SectionAction
+                label={cbc ? 'Edit profile' : 'Add profile'}
+                onClick={() => openEditor('cbc-profile')}
+              />
+              {cbc && (
+                <SectionAction
+                  label="Delete profile"
+                  onClick={() =>
+                    openDelete({
+                      kind: 'section',
+                      title: 'Delete CBC profile?',
+                      description: 'This will permanently delete the CBC profile for this student.',
+                      sectionType: 'cbc-profile',
+                      recordId: cbc.id,
+                    })
+                  }
+                  disabled={deleteStudent.isPending || deleteSection.isPending}
+                />
+              )}
+            </div>
           </div>
 
           {cbc ? (
@@ -1244,7 +1473,7 @@ export function StudentPage({ studentId: explicitId }: { studentId?: string }) {
             const showVenue = program !== 'SC';
 
             return (
-              <div key={program} className="mb-6 last:mb-0">
+              <div key={program} className="mb-6">
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-2">
                     <span
@@ -1260,8 +1489,6 @@ export function StudentPage({ studentId: explicitId }: { studentId?: string }) {
                   <SectionAction
                     label="Add enrolment"
                     onClick={() => openEditor(editorType)}
-                    disabled={!SECTION_EDITING_AVAILABLE}
-                    title={EDITING_UNAVAILABLE_HINT}
                   />
                 </div>
 
@@ -1283,20 +1510,33 @@ export function StudentPage({ studentId: explicitId }: { studentId?: string }) {
                             <Td>{record.detail}</Td>
                             {showVenue && <Td>{formatValue(record.venue)}</Td>}
                             <Td>
-                              <button
-                                type="button"
-                                onClick={() => openEditor(editorType, record)}
-                                disabled={!SECTION_EDITING_AVAILABLE}
-                                title={
-                                  !SECTION_EDITING_AVAILABLE
-                                    ? EDITING_UNAVAILABLE_HINT
-                                    : undefined
-                                }
-                                aria-label={`Edit ${record.year} enrolment`}
-                                className="text-[12px] font-semibold text-vf-blue hover:underline disabled:cursor-not-allowed disabled:opacity-50 disabled:no-underline"
-                              >
-                                Edit
-                              </button>
+                              <div className="flex items-center gap-3">
+                                <button
+                                  type="button"
+                                  onClick={() => openEditor(editorType, record)}
+                                  aria-label={`Edit ${record.year} enrolment`}
+                                  className="text-[12px] font-semibold text-vf-blue hover:underline"
+                                >
+                                  Edit
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    openDelete({
+                                      kind: 'section',
+                                      title: `Delete ${programmeLabels[program]} enrolment?`,
+                                      description: `This will permanently delete the ${record.year} ${programmeLabels[program]} enrolment.`,
+                                      sectionType: editorType,
+                                      recordId: record.entityId,
+                                    })
+                                  }
+                                  disabled={deleteStudent.isPending || deleteSection.isPending}
+                                  aria-label={`Delete ${record.year} enrolment`}
+                                  className="text-[12px] font-semibold text-vf-red hover:underline disabled:cursor-not-allowed disabled:opacity-50"
+                                >
+                                  Delete
+                                </button>
+                              </div>
                             </Td>
                           </Tr>
                         ))}
@@ -1324,7 +1564,18 @@ export function StudentPage({ studentId: explicitId }: { studentId?: string }) {
           student={student}
           record={editor.record}
           schools={schoolOptions}
+          tracks={trackOptions}
           onClose={closeEditor}
+        />
+      )}
+
+      {deleteRequest && (
+        <DeleteConfirmationModal
+          request={deleteRequest}
+          pending={deleteStudent.isPending || deleteSection.isPending}
+          error={deleteError}
+          onCancel={closeDeleteConfirmation}
+          onConfirm={confirmDelete}
         />
       )}
     </>

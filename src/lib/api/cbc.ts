@@ -87,7 +87,7 @@ export async function fetchCbcParticipation(
   filters: CbcParticipationFilters = {},
   signal?: AbortSignal,
 ): Promise<CbcParticipationPage> {
-  const { search, country, year, track, page = 1, limit = 20 } = filters;
+  const { search, country, year, trackId, page = 1, limit = 20 } = filters;
   const requestPage = Number(page) || 1;
   const requestLimit = Number(limit ?? 20) || 20;
 
@@ -95,7 +95,7 @@ export async function fetchCbcParticipation(
     search: (search ?? '').trim() || undefined,
     country: country ?? undefined,
     year: year ?? undefined,
-    track: track ?? undefined,
+    trackId: trackId ?? undefined,
     page: requestPage,
     limit: requestLimit,
   };

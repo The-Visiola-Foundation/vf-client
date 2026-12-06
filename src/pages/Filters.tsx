@@ -1,18 +1,17 @@
+import { useState } from 'react';
 import { NavLink, useSearchParams } from 'react-router-dom';
 import type { AscgParticipationFilters, School } from '../types/mis';
-import { fmt } from '../lib/format';
 import { Notice } from '../components/ui/primitives';
 import { Eyebrow, Lede, PageTitle } from '../components/ui/layout';
 import { Skeleton, TableSkeleton } from '../components/ui/skeleton';
 import { FiltersTable } from '../components/register/FiltersTable';
+import { DeleteEnrolmentModal } from '../components/register/DeleteEnrolmentModal';
+import { FilterSummary } from '../components/register/FilterSummary';
 import {
   useAscgParticipationPage,
+  useDeleteStudentSection,
   useSchools,
 } from '../queries/useRegister';
-
-function onDelete(id: string) {
-  alert(id)
-}
 
 /**
  * The /schools endpoint responds with { json: [School[], count] }. The API
@@ -99,6 +98,16 @@ export function Filters(_props: { data?: unknown }) {
     setParams(next, { replace: true });
   }
 
+  function clearFilters() {
+    setParams(new URLSearchParams(), { replace: true });
+  }
+
+  function removeFilter(key: string) {
+    if (key === 'search') applyPatch({ search: '' });
+    if (key === 'schoolId') applyPatch({ schoolId: '' });
+    if (key === 'year') applyPatch({ year: undefined });
+  }
+
   function onPageChange(nextPage: number) {
     if (!query.data) return;
     const next = new URLSearchParams(params);
@@ -117,6 +126,45 @@ export function Filters(_props: { data?: unknown }) {
   const currentPage = query.data?.page ?? page;
   const totalPages = query.data?.totalPages ?? 1;
 
+  const activeSchool = availableSchools.find((school) => school.id === schoolId);
+  const filterChips = [
+    ...(text ? [{ key: 'search', label: `Student: ${text}` }] : []),
+    ...(schoolId ? [{ key: 'schoolId', label: `School: ${activeSchool?.school ?? schoolId}` }] : []),
+    ...(yearRaw ? [{ key: 'year', label: `Year: ${yearRaw}` }] : []),
+  ];
+
+  const deleteSection = useDeleteStudentSection();
+  const [deleteTarget, setDeleteTarget] = useState<{ recordId: string; studentId: string } | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  function requestDelete(recordId: string, studentId: string) {
+    setDeleteError(null);
+    setDeleteTarget({ recordId, studentId });
+  }
+
+  function closeDelete() {
+    if (deleteSection.isPending) return;
+    setDeleteTarget(null);
+    setDeleteError(null);
+  }
+
+  async function confirmDelete() {
+    if (!deleteTarget) return;
+    setDeleteError(null);
+
+    try {
+      await deleteSection.mutateAsync({
+        studentId: deleteTarget.studentId,
+        type: 'ascg-participation',
+        recordId: deleteTarget.recordId,
+      });
+      setDeleteTarget(null);
+      await query.refetch();
+    } catch (err) {
+      setDeleteError(err instanceof Error && err.message ? err.message : 'The enrolment could not be deleted.');
+    }
+  }
+
   return (
     <>
       <Eyebrow>Records · key staff only</Eyebrow>
@@ -127,7 +175,8 @@ export function Filters(_props: { data?: unknown }) {
 
       <div className="mb-3.25 flex flex-wrap items-center gap-2.5 justify-between">
         <form
-          onSubmit={(e) => {
+          key={`${text}|${schoolId}|${yearRaw}`}
+                    onSubmit={(e) => {
             e.preventDefault();
             const form = e.currentTarget;
             const search = (form.elements.namedItem('search') as HTMLInputElement).value;
@@ -143,12 +192,12 @@ export function Filters(_props: { data?: unknown }) {
             defaultValue={text}
             placeholder="Search by student name"
             style={{ minWidth: 260 }}
-            className="rounded-[7px] border border-line-2 bg-card px-2.5 py-[7px] text-[13px] text-ink"
+            className="rounded-[7px] border border-line-2 bg-card px-2.5 py-1.75 text-[13px] text-ink"
           />
           <select
             name="schoolId"
             defaultValue={schoolId}
-            className="rounded-[7px] border border-line-2 bg-card px-2.5 py-[7px] text-[13px] text-ink"
+            className="rounded-[7px] border border-line-2 bg-card px-2.5 py-1.75 text-[13px] text-ink"
           >
             <option value="">All schools</option>
             {availableSchools.map((s) => (
@@ -158,7 +207,7 @@ export function Filters(_props: { data?: unknown }) {
           <select
             name="year"
             defaultValue={yearRaw}
-            className="rounded-[7px] border border-line-2 bg-card px-2.5 py-[7px] text-[13px] text-ink"
+            className="rounded-[7px] border border-line-2 bg-card px-2.5 py-1.75 text-[13px] text-ink"
           >
             <option value="">All years</option>
             {[2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026].map((y) => (
@@ -222,12 +271,17 @@ export function Filters(_props: { data?: unknown }) {
         </div>
       ) : (
         <>
-          <p className="mb-3 -mt-1 text-[12.5px] text-muted">
-            Showing <b className="font-mono tabular-nums">{fmt(rows.length)}</b> of{' '}
-            <b className="font-mono tabular-nums">{fmt(total)}</b> students
-          </p>
+          <FilterSummary
+            noun="ASCG enrolments"
+            chips={filterChips}
+            visibleCount={rows.length}
+            totalCount={total}
+            busy={query.isFetching}
+            onRemove={removeFilter}
+            onClear={clearFilters}
+          />
 
-          <FiltersTable rows={rows} onDelete={onDelete} />
+          <FiltersTable rows={rows} onDelete={requestDelete} />
 
           <div className="mt-4 flex items-center justify-between gap-3">
             <button
@@ -252,6 +306,17 @@ export function Filters(_props: { data?: unknown }) {
           </div>
         </>
       )}
+      {deleteTarget && (
+        <DeleteEnrolmentModal
+          title={`Delete ASCG enrolment?`}
+          description="This will permanently delete this enrolment record."
+          pending={deleteSection.isPending}
+          error={deleteError}
+          onCancel={closeDelete}
+          onConfirm={confirmDelete}
+        />
+      )}
+
     </>
   );
 }

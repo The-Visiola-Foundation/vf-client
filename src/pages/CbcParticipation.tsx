@@ -1,18 +1,18 @@
+import { useState } from 'react';
 import { NavLink, useSearchParams } from 'react-router-dom';
-import type { CbcParticipationFilters, School } from '../types/mis';
-import { fmt } from '../lib/format';
+import type { CbcParticipationFilters, School, Track } from '../types/mis';
 import { Notice } from '../components/ui/primitives';
 import { Eyebrow, Lede, PageTitle } from '../components/ui/layout';
 import { Skeleton, TableSkeleton } from '../components/ui/skeleton';
 import { CbcFiltersTable } from '../components/register/CbcFiltersTable';
+import { DeleteEnrolmentModal } from '../components/register/DeleteEnrolmentModal';
+import { FilterSummary } from '../components/register/FilterSummary';
 import {
   useCbcParticipationPage,
+  useDeleteStudentSection,
   useSchools,
+  useTracks,
 } from '../queries/useRegister';
-
-function onDelete(id: string) {
-  alert(id)
-}
 
 function normalizeSchools(raw: unknown): School[] {
   let value: unknown = raw;
@@ -35,6 +35,27 @@ function normalizeSchools(raw: unknown): School[] {
     : [];
 }
 
+function normalizeTracks(raw: unknown): Track[] {
+  let value: unknown = raw;
+
+  for (let i = 0; i < 3; i++) {
+    if (value && typeof value === 'object' && !Array.isArray(value)) {
+      const obj = value as Record<string, unknown>;
+      if ('json' in obj) value = obj.json;
+      else if ('data' in obj) value = obj.data;
+      else break;
+    }
+  }
+
+  if (Array.isArray(value) && Array.isArray(value[0])) {
+    value = value[0];
+  }
+
+  return Array.isArray(value)
+    ? (value as Track[]).filter((t) => t && typeof t.track === 'string')
+    : [];
+}
+
 export function CbcParticipation(_props: { data?: unknown }) {
   const [params, setParams] = useSearchParams();
 
@@ -42,11 +63,12 @@ export function CbcParticipation(_props: { data?: unknown }) {
   const country = params.get('country') ?? '';
   const yearRaw = params.get('year') ?? '';
   const year = yearRaw !== '' ? Number(yearRaw) : undefined;
-  const track = params.get('track') ?? '';
+  const trackId = params.get('trackId') ?? '';
   const page = Number(params.get('page') ?? '1') || 1;
   const pageSize = Number(params.get('limit') ?? params.get('page_size') ?? '20') || 20;
 
   const schoolsQuery = useSchools();
+  const tracksQuery = useTracks();
   const availableSchools = normalizeSchools(schoolsQuery.data);
   void availableSchools;
 
@@ -54,7 +76,7 @@ export function CbcParticipation(_props: { data?: unknown }) {
     search: text,
     country,
     year,
-    track: track || undefined,
+    trackId: trackId || undefined,
     page,
     limit: pageSize,
   });
@@ -90,18 +112,29 @@ export function CbcParticipation(_props: { data?: unknown }) {
       }
       next.delete('page');
     }
-    if ('track' in patch) {
-      const value = patch.track ?? '';
+    if ('trackId' in patch) {
+      const value = patch.trackId ?? '';
       if (value) {
-        next.set('track', value);
+        next.set('trackId', value);
       } else {
-        next.delete('track');
+        next.delete('trackId');
       }
       next.delete('page');
     }
     next.delete('page_size');
     next.delete('limit');
     setParams(next, { replace: true });
+  }
+
+  function clearFilters() {
+    setParams(new URLSearchParams(), { replace: true });
+  }
+
+  function removeFilter(key: string) {
+    if (key === 'search') applyPatch({ search: '' });
+    if (key === 'country') applyPatch({ country: '' });
+    if (key === 'year') applyPatch({ year: undefined });
+    if (key === 'trackId') applyPatch({ trackId: undefined });
   }
 
   function onPageChange(nextPage: number) {
@@ -122,28 +155,68 @@ export function CbcParticipation(_props: { data?: unknown }) {
   const currentPage = query.data?.page ?? page;
   const totalPages = query.data?.totalPages ?? 1;
 
+  const availableTracks = normalizeTracks(tracksQuery.data);
+  const activeTrack = availableTracks.find((track) => String(track.id) === trackId);
+  const filterChips = [
+    ...(text ? [{ key: 'search', label: `Student: ${text}` }] : []),
+    ...(country ? [{ key: 'country', label: `Country: ${country}` }] : []),
+    ...(yearRaw ? [{ key: 'year', label: `Year: ${yearRaw}` }] : []),
+    ...(trackId ? [{ key: 'trackId', label: `Track: ${activeTrack?.track ?? trackId}` }] : []),
+  ];
+
+  const deleteSection = useDeleteStudentSection();
+  const [deleteTarget, setDeleteTarget] = useState<{ recordId: string; studentId: string } | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  function requestDelete(recordId: string, studentId: string) {
+    setDeleteError(null);
+    setDeleteTarget({ recordId, studentId });
+  }
+
+  function closeDelete() {
+    if (deleteSection.isPending) return;
+    setDeleteTarget(null);
+    setDeleteError(null);
+  }
+
+  async function confirmDelete() {
+    if (!deleteTarget) return;
+    setDeleteError(null);
+
+    try {
+      await deleteSection.mutateAsync({
+        studentId: deleteTarget.studentId,
+        type: 'cbc-participation',
+        recordId: deleteTarget.recordId,
+      });
+      setDeleteTarget(null);
+      await query.refetch();
+    } catch (err) {
+      setDeleteError(err instanceof Error && err.message ? err.message : 'The enrolment could not be deleted.');
+    }
+  }
+
   return (
     <>
       <Eyebrow>Records · key staff only</Eyebrow>
-      <PageTitle>CBC participation</PageTitle>
+      <PageTitle>CBC Enrolments</PageTitle>
       <Lede>
-        Search, review and manage CBC participation records by student name, country, year and track.
+        Search, review and manage CBC enrolment records by student name, year and track.
       </Lede>
 
       <div className="mb-3.25 flex flex-wrap items-center gap-2.5 justify-between">
         <form
-          onSubmit={(e) => {
+          key={`${text}|${country}|${yearRaw}|${trackId}`}
+                    onSubmit={(e) => {
             e.preventDefault();
             const form = e.currentTarget;
             const search = (form.elements.namedItem('search') as HTMLInputElement).value;
-            const countryVal = (form.elements.namedItem('country') as HTMLInputElement).value;
             const yearVal = (form.elements.namedItem('year') as HTMLSelectElement).value;
             const trackVal = (form.elements.namedItem('track') as HTMLSelectElement).value;
             applyPatch({
               search,
-              country: countryVal,
               year: yearVal !== '' ? Number(yearVal) : undefined,
-              track: trackVal || undefined,
+              trackId: trackVal || undefined,
             });
           }}
           className="flex flex-wrap items-center gap-2.5"
@@ -154,19 +227,12 @@ export function CbcParticipation(_props: { data?: unknown }) {
             defaultValue={text}
             placeholder="Search by student name"
             style={{ minWidth: 260 }}
-            className="rounded-[7px] border border-line-2 bg-card px-2.5 py-[7px] text-[13px] text-ink"
-          />
-          <input
-            name="country"
-            type="text"
-            defaultValue={country}
-            placeholder="Filter by country"
-            className="rounded-[7px] border border-line-2 bg-card px-2.5 py-[7px] text-[13px] text-ink"
+            className="rounded-[7px] border border-line-2 bg-card px-2.5 py-1.75 text-[13px] text-ink"
           />
           <select
             name="year"
             defaultValue={yearRaw}
-            className="rounded-[7px] border border-line-2 bg-card px-2.5 py-[7px] text-[13px] text-ink"
+            className="rounded-[7px] border border-line-2 bg-card px-2.5 py-1.75 text-[13px] text-ink"
           >
             <option value="">All years</option>
             {[2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026].map((y) => (
@@ -175,13 +241,15 @@ export function CbcParticipation(_props: { data?: unknown }) {
           </select>
           <select
             name="track"
-            defaultValue={track}
-            className="rounded-[7px] border border-line-2 bg-card px-2.5 py-[7px] text-[13px] text-ink"
+            defaultValue={trackId}
+            className="rounded-[7px] border border-line-2 bg-card px-2.5 py-1.75 text-[13px] text-ink"
           >
             <option value="">All tracks</option>
-            {['full-stack', 'data', 'ui-ux', 'other'].map((t) => (
-              <option key={t} value={t}>{t}</option>
-            ))}
+            {tracksQuery.data ? normalizeTracks(tracksQuery.data).map((t) => (
+              <option key={t.id} value={t.id}>{t.track}</option>
+            )) : (
+              <option value="">No tracks available</option>
+            )}
           </select>
           <button
             type="submit"
@@ -239,12 +307,17 @@ export function CbcParticipation(_props: { data?: unknown }) {
         </div>
       ) : (
         <>
-          <p className="mb-3 -mt-1 text-[12.5px] text-muted">
-            Showing <b className="font-mono tabular-nums">{fmt(rows.length)}</b> of{' '}
-            <b className="font-mono tabular-nums">{fmt(total)}</b> students
-          </p>
+          <FilterSummary
+            noun="CBC enrolments"
+            chips={filterChips}
+            visibleCount={rows.length}
+            totalCount={total}
+            busy={query.isFetching}
+            onRemove={removeFilter}
+            onClear={clearFilters}
+          />
 
-          <CbcFiltersTable rows={rows} onDelete={onDelete} />
+          <CbcFiltersTable rows={rows} onDelete={requestDelete} />
 
           <div className="mt-4 flex items-center justify-between gap-3">
             <button
@@ -269,6 +342,17 @@ export function CbcParticipation(_props: { data?: unknown }) {
           </div>
         </>
       )}
+      {deleteTarget && (
+        <DeleteEnrolmentModal
+          title={`Delete CBC enrolment?`}
+          description="This will permanently delete this enrolment record."
+          pending={deleteSection.isPending}
+          error={deleteError}
+          onCancel={closeDelete}
+          onConfirm={confirmDelete}
+        />
+      )}
+
     </>
   );
 }

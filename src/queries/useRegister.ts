@@ -23,6 +23,8 @@ import {
   patchCbcGraduate,
   resolveQualityIssue,
   saveRegisterCell,
+  deleteStudentSection,
+  deleteStudent,
   saveStudentSection,
   updateStudent,
   type StudentSectionSaveInput,
@@ -298,6 +300,48 @@ export function useSaveStudentSection() {
     onSuccess: (_data, input) => {
       qc.invalidateQueries({ queryKey: queryKeys.student(input.studentId) });
       qc.invalidateQueries({ queryKey: ['mis', 'students'] });
+    },
+  });
+}
+
+/** Deletes a student profile or programme enrolment, then refreshes dependent views. */
+export function useDeleteStudentSection() {
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: (input: { studentId: string; type: string; recordId: string | number }) =>
+      deleteStudentSection(input),
+    onSuccess: async (_data, input) => {
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: queryKeys.student(input.studentId) }),
+        qc.invalidateQueries({ queryKey: ['mis', 'students'] }),
+        qc.invalidateQueries({ queryKey: ['mis', 'ascg-participation'] }),
+        qc.invalidateQueries({ queryKey: ['mis', 'cbc-participation'] }),
+        qc.invalidateQueries({ queryKey: ['mis', 'sc-participation'] }),
+        qc.invalidateQueries({ queryKey: queryKeys.overview }),
+        qc.invalidateQueries({ queryKey: queryKeys.dashboard }),
+      ]);
+    },
+  });
+}
+
+/** Deletes a student record, then refreshes dependent views. */
+export function useDeleteStudent() {
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: string) => deleteStudent(id),
+    onSuccess: async (_data, id) => {
+      qc.removeQueries({ queryKey: queryKeys.student(id) });
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ['mis', 'students'] }),
+        qc.invalidateQueries({ queryKey: ['mis', 'ascg-participation'] }),
+        qc.invalidateQueries({ queryKey: ['mis', 'cbc-participation'] }),
+        qc.invalidateQueries({ queryKey: ['mis', 'sc-participation'] }),
+        qc.invalidateQueries({ queryKey: queryKeys.overview }),
+        qc.invalidateQueries({ queryKey: queryKeys.reach() }),
+        qc.invalidateQueries({ queryKey: queryKeys.dashboard }),
+      ]);
     },
   });
 }

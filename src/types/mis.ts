@@ -288,7 +288,7 @@ export interface CbcParticipationFilters extends PageParams {
   search?: string;
   country?: string;
   year?: number;
-  track?: string;
+  trackId?: string;
   limit?: number;
 }
 

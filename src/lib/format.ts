@@ -32,6 +32,13 @@ export function fmtDate(d: unknown): string {
   return `${day}-${month}-${year}`;
 }
 
+//Write a function that changes strings to proper nouns
+export function properNoun(s: unknown): string {
+  if (s === null || s === undefined || s === '') return '';
+  const str = String(s);
+  return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
+}
+
 /** A value is "blank" when it was never collected — never confused with zero. */
 export function isBlank(v: unknown): boolean {
   return v === null || v === undefined || v === '';

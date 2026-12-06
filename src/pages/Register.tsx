@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import type { MisData, RegisterData } from '../types/mis';
 import { fmt } from '../lib/format';
@@ -9,13 +10,12 @@ import {
   type RegisterFilters,
 } from '../components/register/RegisterControls';
 import { RegisterTable } from '../components/register/RegisterTable';
+import { DeleteEnrolmentModal } from '../components/register/DeleteEnrolmentModal';
 import {
+  useDeleteStudent,
   useRegisterPage,
 } from '../queries/useRegister';
 
-function onDelete(id: string) {
-  alert(id)
-}
 
 export function Register(_props: { data?: RegisterData | MisData }) {
   const [params, setParams] = useSearchParams();
@@ -78,6 +78,38 @@ export function Register(_props: { data?: RegisterData | MisData }) {
   const currentPage = query.data?.page ?? page;
   const totalPages = query.data?.totalPages ?? 1;
 
+  const deleteStudent = useDeleteStudent();
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  function requestDelete(id: string) {
+    const row = rows.find((item) => item.id === id);
+    const name = row
+      ? [row.firstName, row.lastName].filter(Boolean).join(' ') || `Student ${id}`
+      : `Student ${id}`;
+    setDeleteError(null);
+    setDeleteTarget({ id, name });
+  }
+
+  function closeDelete() {
+    if (deleteStudent.isPending) return;
+    setDeleteTarget(null);
+    setDeleteError(null);
+  }
+
+  async function confirmDelete() {
+    if (!deleteTarget) return;
+    setDeleteError(null);
+
+    try {
+      await deleteStudent.mutateAsync(deleteTarget.id);
+      setDeleteTarget(null);
+      await query.refetch();
+    } catch (err) {
+      setDeleteError(err instanceof Error && err.message ? err.message : 'The student could not be deleted.');
+    }
+  }
+
   return (
     <>
       <Eyebrow>Records · key staff only</Eyebrow>
@@ -135,7 +167,7 @@ export function Register(_props: { data?: RegisterData | MisData }) {
             <b className="font-mono tabular-nums">{fmt(total)}</b> students
           </p>
 
-          <RegisterTable rows={rows} onDelete={onDelete} />
+          <RegisterTable rows={rows} onDelete={requestDelete} />
 
           <div className="mt-4 flex items-center justify-between gap-3">
             <button
@@ -160,6 +192,17 @@ export function Register(_props: { data?: RegisterData | MisData }) {
           </div>
         </>
       )}
+      {deleteTarget && (
+        <DeleteEnrolmentModal
+          title="Delete student?"
+          description={`This will permanently delete ${deleteTarget.name} and all associated records.`}
+          pending={deleteStudent.isPending}
+          error={deleteError}
+          onCancel={closeDelete}
+          onConfirm={confirmDelete}
+        />
+      )}
+
     </>
   );
 }

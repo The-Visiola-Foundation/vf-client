@@ -1,18 +1,17 @@
+import { useState } from 'react';
 import { NavLink, useSearchParams } from 'react-router-dom';
 import type { ScParticipationFilters, School } from '../types/mis';
-import { fmt } from '../lib/format';
 import { Notice } from '../components/ui/primitives';
 import { Eyebrow, Lede, PageTitle } from '../components/ui/layout';
 import { Skeleton, TableSkeleton } from '../components/ui/skeleton';
 import { ScFiltersTable } from '../components/register/ScFiltersTable';
+import { DeleteEnrolmentModal } from '../components/register/DeleteEnrolmentModal';
+import { FilterSummary } from '../components/register/FilterSummary';
 import {
   useScParticipationPage,
+  useDeleteStudentSection,
   useSchools,
 } from '../queries/useRegister';
-
-function onDelete(id: string) {
-  alert(id)
-}
 
 function normalizeSchools(raw: unknown): School[] {
   let value: unknown = raw;
@@ -93,6 +92,16 @@ export function ScParticipation(_props: { data?: unknown }) {
     setParams(next, { replace: true });
   }
 
+  function clearFilters() {
+    setParams(new URLSearchParams(), { replace: true });
+  }
+
+  function removeFilter(key: string) {
+    if (key === 'search') applyPatch({ search: '' });
+    if (key === 'year') applyPatch({ year: undefined });
+    if (key === 'type') applyPatch({ type: undefined });
+  }
+
   function onPageChange(nextPage: number) {
     if (!query.data) return;
     const next = new URLSearchParams(params);
@@ -111,6 +120,45 @@ export function ScParticipation(_props: { data?: unknown }) {
   const currentPage = query.data?.page ?? page;
   const totalPages = query.data?.totalPages ?? 1;
 
+  const campTypeLabel = type === 'ssc' ? 'STEM Summer Camp' : type === 'dsc' ? 'December STEM Camp' : type;
+  const filterChips = [
+    ...(text ? [{ key: 'search', label: `Student: ${text}` }] : []),
+    ...(yearRaw ? [{ key: 'year', label: `Year: ${yearRaw}` }] : []),
+    ...(type ? [{ key: 'type', label: `Camp: ${campTypeLabel}` }] : []),
+  ];
+
+  const deleteSection = useDeleteStudentSection();
+  const [deleteTarget, setDeleteTarget] = useState<{ recordId: string; studentId: string } | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  function requestDelete(recordId: string, studentId: string) {
+    setDeleteError(null);
+    setDeleteTarget({ recordId, studentId });
+  }
+
+  function closeDelete() {
+    if (deleteSection.isPending) return;
+    setDeleteTarget(null);
+    setDeleteError(null);
+  }
+
+  async function confirmDelete() {
+    if (!deleteTarget) return;
+    setDeleteError(null);
+
+    try {
+      await deleteSection.mutateAsync({
+        studentId: deleteTarget.studentId,
+        type: 'sc-participation',
+        recordId: deleteTarget.recordId,
+      });
+      setDeleteTarget(null);
+      await query.refetch();
+    } catch (err) {
+      setDeleteError(err instanceof Error && err.message ? err.message : 'The enrolment could not be deleted.');
+    }
+  }
+
   return (
     <>
       <Eyebrow>Records · key staff only</Eyebrow>
@@ -121,7 +169,8 @@ export function ScParticipation(_props: { data?: unknown }) {
 
       <div className="mb-3.25 flex flex-wrap items-center gap-2.5 justify-between">
         <form
-          onSubmit={(e) => {
+          key={`${text}|${yearRaw}|${type}`}
+                    onSubmit={(e) => {
             e.preventDefault();
             const form = e.currentTarget;
             const search = (form.elements.namedItem('search') as HTMLInputElement).value;
@@ -141,12 +190,12 @@ export function ScParticipation(_props: { data?: unknown }) {
             defaultValue={text}
             placeholder="Search by student name"
             style={{ minWidth: 260 }}
-            className="rounded-[7px] border border-line-2 bg-card px-2.5 py-[7px] text-[13px] text-ink"
+            className="rounded-[7px] border border-line-2 bg-card px-2.5 py-1.75 text-[13px] text-ink"
           />
           <select
             name="year"
             defaultValue={yearRaw}
-            className="rounded-[7px] border border-line-2 bg-card px-2.5 py-[7px] text-[13px] text-ink"
+            className="rounded-[7px] border border-line-2 bg-card px-2.5 py-1.75 text-[13px] text-ink"
           >
             <option value="">All years</option>
             {[2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026].map((y) => (
@@ -156,7 +205,7 @@ export function ScParticipation(_props: { data?: unknown }) {
           <select
             name="type"
             defaultValue={type}
-            className="rounded-[7px] border border-line-2 bg-card px-2.5 py-[7px] text-[13px] text-ink"
+            className="rounded-[7px] border border-line-2 bg-card px-2.5 py-1.75 text-[13px] text-ink"
           >
             <option value="">All camp types</option>
             <option value="ssc">STEM Summer Camp</option>
@@ -218,12 +267,17 @@ export function ScParticipation(_props: { data?: unknown }) {
         </div>
       ) : (
         <>
-          <p className="mb-3 -mt-1 text-[12.5px] text-muted">
-            Showing <b className="font-mono tabular-nums">{fmt(rows.length)}</b> of{' '}
-            <b className="font-mono tabular-nums">{fmt(total)}</b> students
-          </p>
+          <FilterSummary
+            noun="STEM Camps enrolments"
+            chips={filterChips}
+            visibleCount={rows.length}
+            totalCount={total}
+            busy={query.isFetching}
+            onRemove={removeFilter}
+            onClear={clearFilters}
+          />
 
-          <ScFiltersTable rows={rows} onDelete={onDelete} />
+          <ScFiltersTable rows={rows} onDelete={requestDelete} />
 
           <div className="mt-4 flex items-center justify-between gap-3">
             <button
@@ -248,6 +302,17 @@ export function ScParticipation(_props: { data?: unknown }) {
           </div>
         </>
       )}
+      {deleteTarget && (
+        <DeleteEnrolmentModal
+          title={`Delete STEM Camps enrolment?`}
+          description="This will permanently delete this enrolment record."
+          pending={deleteSection.isPending}
+          error={deleteError}
+          onCancel={closeDelete}
+          onConfirm={confirmDelete}
+        />
+      )}
+
     </>
   );
 }

@@ -3,7 +3,7 @@ import type { CbcParticipationRow } from '../../types/mis';
 import { Cell } from '../ui/primitives';
 import { Table, TableWrap, Td, TdNum, Th, Tr } from '../ui/table';
 import { Eye, Trash2Icon } from 'lucide-react'
-import { fmtDate } from '../../lib/format';
+import { fmtDate, properNoun } from '../../lib/format';
 
 const DISPLAY_COLS: Array<{
   k: keyof CbcParticipationRow;
@@ -13,9 +13,9 @@ const DISPLAY_COLS: Array<{
   { k: 'firstName', t: 'Student Name' },
   { k: 'dateOfBirth', t: 'Date of Birth' },
   { k: 'country', t: 'Country' },
+  { k: 'year', t: 'Year' },
   { k: 'cohort', t: 'Cohort' },
   { k: 'trackName', t: 'Track' },
-  { k: 'year', t: 'Year' },
 
 ];
 
@@ -25,7 +25,7 @@ export function CbcFiltersTable({
   onDelete,
 }: {
   rows: CbcParticipationRow[];
-  onDelete: (id: string) => void;
+  onDelete: (recordId: string, studentId: string) => void;
 }) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -59,15 +59,15 @@ export function CbcFiltersTable({
                 <Td>
                   <Cell value={r.country} />
                 </Td>
+                <TdNum>
+                  <Cell value={r.year} />
+                </TdNum>
                 <Td>
-                  <Cell value={r.cohort ?? '—'} />
+                  <Cell value={properNoun(r.cohort)} />
                 </Td>
                 <Td>
                   <Cell value={r.trackName ?? '—'} />
                 </Td>
-                <TdNum>
-                  <Cell value={r.year} />
-                </TdNum>
                 <Td className='space-x-4'>
                   <button
                     type="button"
@@ -93,7 +93,7 @@ export function CbcFiltersTable({
                   </button>
                   <button
                     className="rounded-[7px] border border-line-2 bg-card px-3 py-1.5 font-semibold text-ink transition hover:border-vf-red hover:text-vf-red"
-                    onClick={() => onDelete(r.studentId)}
+                    onClick={() => onDelete(r.id, r.studentId)}
                   >
                     <Trash2Icon />
                   </button>

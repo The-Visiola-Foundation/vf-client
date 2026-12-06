@@ -23,7 +23,7 @@ export function ScFiltersTable({
   onDelete,
 }: {
   rows: ScParticipationRow[];
-  onDelete: (id: string) => void;
+  onDelete: (recordId: string, studentId: string) => void;
 }) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -61,7 +61,7 @@ export function ScFiltersTable({
                   <Cell value={ageOf(r.dateOfBirth)} />
                 </TdNum>
                 <Td>
-                  <Cell value={r.type ?? '—'} />
+                  <Cell value={r.type?.toLocaleUpperCase() ?? '—'} />
                 </Td>
                 <TdNum>
                   <Cell value={r.year} />
@@ -91,7 +91,7 @@ export function ScFiltersTable({
                   </button>
                   <button
                     className="rounded-[7px] border border-line-2 bg-card px-3 py-1.5 font-semibold text-ink transition hover:border-vf-red hover:text-vf-red"
-                    onClick={() => onDelete(r.studentId)}
+                    onClick={() => onDelete(r.id, r.studentId)}
                   >
                     <Trash2Icon />
                   </button>

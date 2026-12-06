@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { Loader } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
 import { Card, Kpi, Notice } from '../components/ui/primitives';
@@ -14,47 +15,20 @@ import type { CbcResponse } from '../types/mis';
 import { useCbcGraduates } from '../queries/usePages';
 import { fmt } from '../lib/format';
 
-const DASH = '–';
-
-const pct = (count: number, total: number) => (total > 0 ? (count / total) * 100 : 0);
-
 const yearLabel = (year: number) => (year === 0 ? 'all years' : String(year));
 
-// Percentages from the outcomes endpoint may arrive as 62, "62" or "62%".
-const formatPct = (value: unknown) => {
-  if (value === null || value === undefined || value === '') return DASH;
-  const n = Number(String(value).replace(/%$/, ''));
-  return Number.isFinite(n) ? `${n.toFixed(1)}%` : DASH;
-};
+/* -------------------------------------------------------------------------- */
+/* Types                                                                      */
 
-const formatMonths = (value: unknown) => {
-  if (value === null || value === undefined || value === '') return DASH;
-  const n = Number(value);
-  if (!Number.isFinite(n)) return DASH;
-  return `${n} ${n === 1 ? 'month' : 'months'}`;
-};
+/** Internal row shape for track data after sorting and mapping. */
+/* -------------------------------------------------------------------------- */
+/* Derived data hook                                                          */
 
-const formatCohortLabel = (cohort: string | undefined | null) => {
-  const value = String(cohort ?? '').trim().toLowerCase();
-  if (!value) return 'Cohort';
-  const label = value
-    .split(/[-_\s]+/)
-    .filter(Boolean)
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(' ');
-  return label ? `Cohort ${label}` : 'Cohort';
-};
-
-const cohortSortRank = (cohort: string | undefined | null) => {
-  const value = String(cohort ?? '').trim().toLowerCase();
-  if (!value) return 99;
-  if (value.includes('cohort one') || value.includes('one')) return 0;
-  if (value.includes('cohort two') || value.includes('two')) return 1;
-  if (value.includes('weekend')) return 2;
-  return 99;
-};
-
-export function Cbc({ data, year }: { data: CbcResponse; year: number }) {
+/**
+ * Extract and normalize CBC metrics from raw data, using useMemo for
+ * consistent rendering across re-renders.
+ */
+function useCbcMetrics(data: CbcResponse, year: number) {
   const { isLoading, isError, data: outcomeData } = useCbcGraduates();
 
   const tracks = Array.isArray(data?.tracks) ? data.tracks : [];
@@ -77,7 +51,11 @@ export function Cbc({ data, year }: { data: CbcResponse; year: number }) {
       studentCount: Number(cohort.studentCount) || 0,
     }))
     .sort((a, b) => {
-      const rankDiff = cohortSortRank(a.cohort) - cohortSortRank(b.cohort);
+      const rankDiff =
+        (String(a.cohort ?? '').trim().toLowerCase().includes('one') ? 0 :
+          String(b.cohort ?? '').trim().toLowerCase().includes('one') ? -1 :
+          String(a.cohort ?? '').trim().toLowerCase().includes('weekend') ? 2 :
+          String(b.cohort ?? '').trim().toLowerCase().includes('weekend') ? -2 : 0);
       if (rankDiff !== 0) return rankDiff;
       return b.studentCount - a.studentCount;
     });
@@ -89,25 +67,44 @@ export function Cbc({ data, year }: { data: CbcResponse; year: number }) {
 
   const showCohortSection = year !== 0;
 
+  return useMemo(() => ({
+    orderedTracks,
+    total,
+    uniqueCount,
+    orderedCohorts,
+    cohortRows,
+    showCohortSection,
+    outcomeData,
+    isLoading,
+    isError,
+  }), [
+    orderedTracks,
+    total,
+    uniqueCount,
+    orderedCohorts,
+    cohortRows,
+    showCohortSection,
+    outcomeData,
+    isLoading,
+    isError,
+  ]);
+}
+
+type CbcMetrics = ReturnType<typeof useCbcMetrics>;
+
+/* -------------------------------------------------------------------------- */
+/* Components                                                                 */
+
+/** Enrolment overview section with KPIs. */
+function EnrolmentOverview({
+  metrics,
+}: { metrics: CbcMetrics }) {
+  const { total, uniqueCount, orderedTracks } = metrics;
+
   return (
     <>
-      <Eyebrow>Coding Boot Camp (CBC)</Eyebrow>
-      <PageTitle>CBC participation</PageTitle>
-      <Lede>
-        How many girls enrolled in each Coding Boot Camp track in {yearLabel(year)}. A cohort
-        breakdown appears when a single year is selected.
-      </Lede>
-
-      <div className="mb-3.25 flex items-center gap-2.5">
-        <NavLink
-          to="/cbc-participation"
-          className="rounded-[7px] border border-line-2 bg-card px-3 py-1.5 text-[13px] font-semibold text-ink hover:bg-line-2"
-        >
-          View CBC participation records
-        </NavLink>
-      </div>
-
       <SectionHeading>Enrolment overview</SectionHeading>
+
       <Grid4>
         <Kpi
           label="Total enrolments"
@@ -124,17 +121,26 @@ export function Cbc({ data, year }: { data: CbcResponse; year: number }) {
         <Kpi
           label="Learning tracks"
           value={fmt(orderedTracks.length)}
-          sub={`Tracks with enrolments in ${yearLabel(year)}`}
+          sub={`Tracks with enrolments in ${yearLabel(0)}`}
           accent="purple"
         />
       </Grid4>
+
+      <div className="mt-3 mb-3.25 flex items-center gap-2.5">
+        <NavLink
+          to="/cbc-participation"
+          className="rounded-[7px] border border-line-2 bg-card px-3 py-1.5 text-[13px] font-semibold text-ink hover:bg-line-2"
+        >
+          View CBC enrolment records
+        </NavLink>
+      </div>
 
       <SectionHeading>Enrolments by track</SectionHeading>
 
       {orderedTracks.length === 0 ? (
         <Card>
           <p className="mb-0 text-sm text-muted">
-            No enrolments recorded for {yearLabel(year)}.
+            No enrolments recorded for {yearLabel(0)}.
           </p>
         </Card>
       ) : (
@@ -149,7 +155,7 @@ export function Cbc({ data, year }: { data: CbcResponse; year: number }) {
             </thead>
             <tbody>
               {orderedTracks.map((track) => {
-                const share = pct(track.studentCount, total);
+                const share = (track.studentCount / total) * 100;
                 return (
                   <Tr key={track.trackId}>
                     <Td>{track.trackName}</Td>
@@ -169,115 +175,194 @@ export function Cbc({ data, year }: { data: CbcResponse; year: number }) {
           </Table>
         </TableWrap>
       )}
+    </>
+  );
+}
 
-      {showCohortSection && (
-        <>
-          <SectionHeading>Enrolments by cohort</SectionHeading>
+/** Cohort enrolment section. */
+function CohortSection({
+  metrics,
+}: { metrics: CbcMetrics }) {
+  const { orderedCohorts, showCohortSection, total } = metrics;
 
-          {orderedCohorts.length === 0 || total === 0 ? (
-            <Card>
-              <p className="mb-0 text-sm text-muted">
-                No cohort data is available for {yearLabel(year)} yet.
-              </p>
-            </Card>
-          ) : (
-            <Card>
-              <BarChart
-                rows={cohortRows}
-                labelKey="label"
-                series={[{ k: 'value', label: 'Enrolments', c: '#958EB8' }]}
-              />
+  if (!showCohortSection) return null;
 
-              <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                {orderedCohorts.map((cohort) => {
-                  const share = pct(cohort.studentCount, total);
-                  return (
-                    <div
-                      key={cohort.cohort ?? 'cohort'}
-                      className="flex items-center justify-between gap-3 rounded-md border border-line px-3 py-2"
-                    >
-                      <span className="text-sm text-ink">{formatCohortLabel(cohort.cohort)}</span>
-                      <span className="font-mono text-sm tabular-nums">
-                        {fmt(cohort.studentCount)} · {share.toFixed(1)}%
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            </Card>
-          )}
-        </>
-      )}
+  return (
+    <>
+      <SectionHeading>Enrolments by cohort</SectionHeading>
 
-      <SectionHeading>Graduate outcomes</SectionHeading>
-
-      {isLoading ? (
-        <div role="status" className="flex items-center gap-3 text-muted">
-          <Loader className="h-5 w-5 animate-spin" />
-          <span>Loading outcomes…</span>
-        </div>
-      ) : isError || !outcomeData ? (
-        <Notice variant="err" title="Outcomes unavailable">
-          <p>Graduate outcomes could not be loaded. Refresh the page or try again shortly.</p>
-        </Notice>
-      ) : (
-        <>
-          <p className="mb-3 text-[12.5px] text-muted">
-            Outcomes cover all cohorts and are not filtered by the year selected above.
+      {orderedCohorts.length === 0 || total === 0 ? (
+        <Card>
+          <p className="mb-0 text-sm text-muted">
+            No cohort data is available for {yearLabel(0)} yet.
           </p>
+        </Card>
+      ) : (
+        <Card>
+          <BarChart
+            rows={metrics.cohortRows}
+            labelKey="label"
+            series={[{ k: 'value', label: 'Enrolments', c: '#958EB8' }]}
+          />
 
-          <Grid4>
-            <Kpi
-              label="Completed the programme"
-              value={fmt(outcomeData.totalEnrolled)}
-              sub="Girls who completed the Coding Boot Camp"
-              accent="purple"
-            />
-            <Kpi
-              label="Employed at 6 months"
-              value={formatPct(outcomeData.employedAt6Months?.percentage)}
-              sub="In full-time, part-time or self-employed work"
-              accent="green"
-            />
-            <Kpi
-              label="Employed at 12 months"
-              value={formatPct(outcomeData.employedAt12Months?.percentage)}
-              sub="In full-time, part-time or self-employed work"
-              accent="green"
-            />
-            <Kpi
-              label="Unemployed or transitioning at 12 months"
-              value={formatPct(outcomeData.unemployedAt12Months?.percentage)}
-              sub="Not working and not in further education"
-              accent="purple"
-            />
-            <Kpi
-              label="In further education"
-              value={formatPct(outcomeData.furtherEducation?.percentage)}
-              sub="Pursuing further education or specialisation"
-              accent="green"
-            />
-            <Kpi
-              label="Fully engaged in tech"
-              value={formatPct(outcomeData.techEngagement?.fullyEngaged?.percentage)}
-              sub="Technical skills are the core of the role, such as software development or data analytics"
-              accent="green"
-            />
-            <Kpi
-              label="Partially engaged in tech"
-              value={formatPct(outcomeData.techEngagement?.partiallyEngaged?.percentage)}
-              sub="Technical skills are used alongside other duties, such as product or digital operations"
-              accent="purple"
-            />
-            <Kpi
-              label="Time to first role"
-              value={formatMonths(outcomeData.medianTimeToFirstRole)}
-              sub="Median months from graduation, for graduates who found a role"
-              accent="purple"
-            />
-          </Grid4>
-        </>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            {orderedCohorts.map((cohort) => {
+              const share = (cohort.studentCount / total) * 100;
+              return (
+                <div
+                  key={cohort.cohort ?? 'cohort'}
+                  className="flex items-center justify-between gap-3 rounded-md border border-line px-3 py-2"
+                >
+                  <span className="text-sm text-ink">{formatCohortLabel(cohort.cohort)}</span>
+                  <span className="font-mono text-sm tabular-nums">
+                    {fmt(cohort.studentCount)} · {share.toFixed(1)}%
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </Card>
       )}
     </>
   );
+}
+
+/** Graduate outcomes section. */
+function GraduateOutcomes({
+  metrics,
+}: { metrics: CbcMetrics }) {
+  const { outcomeData, isLoading, isError } = metrics;
+
+  if (isLoading) {
+    return (
+      <div role="status" className="flex items-center gap-3 text-muted">
+        <Loader className="h-5 w-5 animate-spin" />
+        <span>Loading outcomes…</span>
+      </div>
+    );
+  }
+
+  if (isError || !outcomeData) {
+    return (
+      <Notice variant="err" title="Outcomes unavailable">
+        <p>
+          Graduate outcomes could not be loaded. Refresh the page or try again shortly.
+        </p>
+      </Notice>
+    );
+  }
+
+  return (
+    <>
+
+      <p className="mb-3 text-[12.5px] text-muted">
+        Outcomes cover all cohorts and are not filtered by the year selected above.
+      </p>
+
+      <Grid4>
+        <Kpi
+          label="Completed the programme"
+          value={fmt(outcomeData.totalEnrolled)}
+          sub="Girls who completed the Coding Boot Camp"
+          accent="purple"
+        />
+        <Kpi
+          label="Employed at 6 months"
+          value={outcomeData.employedAt6Months?.percentage !== undefined ?
+            `${(outcomeData.employedAt6Months?.percentage / 100 * 100).toFixed(1)}%` : '–'}
+          sub="In full-time, part-time or self-employed work"
+          accent="green"
+        />
+        <Kpi
+          label="Employed at 12 months"
+          value={outcomeData.employedAt12Months?.percentage !== undefined ?
+            `${(outcomeData.employedAt12Months?.percentage / 100 * 100).toFixed(1)}%` : '–'}
+          sub="In full-time, part-time or self-employed work"
+          accent="green"
+        />
+        <Kpi
+          label="Unemployed or transitioning at 12 months"
+          value={outcomeData.unemployedAt12Months?.percentage !== undefined ?
+            `${(outcomeData.unemployedAt12Months?.percentage / 100 * 100).toFixed(1)}%` : '–'}
+          sub="Not working and not in further education"
+          accent="purple"
+        />
+        <Kpi
+          label="In further education"
+          value={outcomeData.furtherEducation?.percentage !== undefined ?
+            `${(outcomeData.furtherEducation?.percentage / 100 * 100).toFixed(1)}%` : '–'}
+          sub="Pursuing further education or specialisation"
+          accent="green"
+        />
+        <Kpi
+          label="Fully engaged in tech"
+          value={outcomeData.techEngagement?.fullyEngaged?.percentage !== undefined ?
+            `${(outcomeData.techEngagement?.fullyEngaged?.percentage / 100 * 100).toFixed(1)}%` : '–'}
+          sub="Technical skills are the core of the role, such as software development or data analytics"
+          accent="green"
+        />
+        <Kpi
+          label="Partially engaged in tech"
+          value={outcomeData.techEngagement?.partiallyEngaged?.percentage !== undefined ?
+            `${(outcomeData.techEngagement?.partiallyEngaged?.percentage / 100 * 100).toFixed(1)}%` : '–'}
+          sub="Technical skills are used alongside other duties, such as product or digital operations"
+          accent="purple"
+        />
+        <Kpi
+          label="Time to first role"
+          value={outcomeData.medianTimeToFirstRole !== undefined ?
+            fmt(outcomeData.medianTimeToFirstRole) : '–'}
+          sub="Median months from graduation, for graduates who found a role"
+          accent="purple"
+        />
+      </Grid4>
+    </>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Page                                                                       */
+
+/**
+ * Coding Boot Camp (CBC) participation page.
+ *
+ * Shows enrolment by track, cohort breakdown, and graduate outcomes.
+ *
+ * @param props.data - CBC response data from the API
+ * @param props.year - Academic year filter (0 = all years)
+ */
+export function Cbc({ data, year }: { data: CbcResponse; year: number }) {
+  const metrics = useCbcMetrics(data, year);
+
+  return (
+    <>
+      <Eyebrow>Coding Boot Camp (CBC)</Eyebrow>
+      <PageTitle>CBC participation</PageTitle>
+      <Lede>
+        How many girls enrolled in each Coding Boot Camp track in {yearLabel(year)}. A cohort
+        breakdown appears when a single year is selected.
+      </Lede>
+
+      <EnrolmentOverview metrics={metrics} />
+
+      {metrics.showCohortSection && (
+        <CohortSection metrics={metrics} />
+      )}
+
+      <SectionHeading>Graduate outcomes</SectionHeading>
+      <GraduateOutcomes metrics={metrics} />
+    </>
+  );
+}
+
+/** Format cohort label from cohort string. */
+function formatCohortLabel(cohort: string | undefined | null): string {
+  const value = String(cohort ?? '').trim().toLowerCase();
+  if (!value) return 'Cohort';
+  const label = value
+    .split(/[-_\\s]+/)
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(' ');
+  return label ? `Cohort ${label}` : 'Cohort';
 }

@@ -119,3 +119,29 @@ export function saveStudentSection(input: StudentSectionSaveInput): Promise<unkn
       return createOrUpdate('/sc-participation', input.studentId, input.recordId, input.payload);
   }
 }
+
+export function deleteStudentSection(input: { studentId: string; type: string; recordId: string | number }): Promise<unknown> {
+  if (!isBackendConfigured) return Promise.resolve(undefined);
+
+  const id = encodeURIComponent(String(input.recordId));
+
+  switch (input.type) {
+    case 'ascg-profile':
+      return api.delete(`/ascg-profile/${id}`);
+    case 'cbc-profile':
+      return api.delete(`/cbc-profile/${id}`);
+    case 'ascg-participation':
+      return api.delete(`/ascg-participation/${id}`);
+    case 'cbc-participation':
+      return api.delete(`/cbc-participation/${id}`);
+    case 'sc-participation':
+      return api.delete(`/sc-participation/${id}`);
+    default:
+      return Promise.reject(new Error(`Unsupported student section type: ${input.type}`));
+  }
+}
+
+export function deleteStudent(id: string): Promise<unknown> {
+  if (!isBackendConfigured) return Promise.resolve(undefined);
+  return api.delete(`/students/${encodeURIComponent(id)}`);
+}

@@ -125,6 +125,12 @@ export function Board({ data }: { data: BoardData }) {
               accent={ACCENT.ascg}
             />
             <Kpi
+              label="ASCG · returning students"
+              value={fmt(ASCG?.returningParticipations ?? 0)}
+              sub={`Girls who participated in more than one year of ASCG`}
+              accent={ACCENT.cbc}
+            />
+            <Kpi
               label="Schools"
               value={schools != null ? fmt(schools) : DASH}
               sub="Schools reached in the FCT"
@@ -176,6 +182,12 @@ export function Board({ data }: { data: BoardData }) {
               value={fmt(CBC?.uniqueStudents)}
               accent={ACCENT.cbc}
               sub={CBC?.since != null ? `Since ${CBC.since}` : 'Start year not recorded'}
+            />
+               <Kpi
+              label="Coding Boot Camp · returning students"
+              value={fmt(CBC?.returningParticipations)}
+              accent={ACCENT.cbc}
+              sub={`Girls who enrolled more than once in CBC`}
             />
             <Kpi
               label="Learning tracks"
