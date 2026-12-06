@@ -106,23 +106,23 @@ function formatCampType(type: unknown) {
   return value ? value.toUpperCase() : 'STEM Camp';
 }
 
-function toConsentChoice(value: boolean | null | undefined): ConsentChoice {
-  if (value === true) return 'yes';
-  if (value === false) return 'no';
-  return 'unknown';
-}
+// function toConsentChoice(value: boolean | null | undefined): ConsentChoice {
+//   if (value === true) return 'yes';
+//   if (value === false) return 'no';
+//   return 'unknown';
+// }
 
-function fromConsentChoice(choice: ConsentChoice): boolean | null {
-  if (choice === 'yes') return true;
-  if (choice === 'no') return false;
-  return null;
-}
+// function fromConsentChoice(choice: ConsentChoice): boolean | null {
+//   if (choice === 'yes') return true;
+//   if (choice === 'no') return false;
+//   return null;
+// }
 
-function consentLabel(value: boolean | null | undefined) {
-  if (value === true) return 'Recorded';
-  if (value === false) return 'Not given';
-  return 'Not recorded';
-}
+// function consentLabel(value: boolean | null | undefined) {
+//   if (value === true) return 'Recorded';
+//   if (value === false) return 'Not given';
+//   return 'Not recorded';
+// }
 
 /**
  * Turns whatever the schools query returns into a clean School[].
