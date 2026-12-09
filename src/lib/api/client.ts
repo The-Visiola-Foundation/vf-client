@@ -31,6 +31,48 @@ function notifyUnauthorized() {
   }
 }
 
+let refreshPromise: Promise<string | null> | null = null;
+let proactiveRefreshTimer: ReturnType<typeof setTimeout> | null = null;
+
+function decodeJwtExpiry(token: string): number | null {
+  try {
+    const parts = token.split('.');
+    if (parts.length !== 3) return null;
+
+    const payload = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const padded = payload.padEnd(payload.length + ((4 - (payload.length % 4)) % 4), '=');
+    const decoded = JSON.parse(atob(padded)) as { exp?: unknown };
+    return typeof decoded.exp === 'number' ? decoded.exp * 1000 : null;
+  } catch {
+    return null;
+  }
+}
+
+function scheduleProactiveRefresh(accessToken: string | null): void {
+  if (proactiveRefreshTimer) {
+    clearTimeout(proactiveRefreshTimer);
+    proactiveRefreshTimer = null;
+  }
+
+  if (!accessToken || !getRefreshToken()) return;
+
+  const expiry = decodeJwtExpiry(accessToken);
+  if (!expiry) return;
+
+  // Refresh two minutes before expiry. This avoids waiting for a dashboard
+  // request to return 401 and also works when data is idle on screen.
+  const delay = Math.max(1_000, expiry - Date.now() - 2 * 60_000);
+  proactiveRefreshTimer = setTimeout(() => {
+    void refreshAccessToken().catch(() => {
+      // A network/5xx refresh failure is not a session rejection. Retry so
+      // the tab can refresh later instead of waiting for a 401 to log out.
+      proactiveRefreshTimer = setTimeout(() => {
+        void scheduleProactiveRefresh(getAuthToken());
+      }, 30_000);
+    });
+  }, delay);
+}
+
 export function setAuthTokens(accessToken: string | null, refreshToken: string | null = null) {
   memoryToken = accessToken;
   memoryRefreshToken = refreshToken;
@@ -43,6 +85,8 @@ export function setAuthTokens(accessToken: string | null, refreshToken: string |
   } catch {
     /* storage unavailable (e.g. private mode) — memory still works for the session */
   }
+
+  scheduleProactiveRefresh(accessToken);
 }
 
 export function setAuthToken(token: string | null) {
@@ -108,8 +152,6 @@ function extractErrorMessage(body: unknown, fallback: string): string {
  * Singleton in-flight promise for token refresh.
  * Serializes all concurrent 401s so only one request calls /auth/refresh.
  */
-let refreshPromise: Promise<string | null> | null = null;
-
 export async function refreshAccessToken(): Promise<string | null> {
   if (refreshPromise) {
     return refreshPromise;
@@ -224,7 +266,7 @@ async function executeRequest<T>(
   }
 
   const fullPath = buildUrlWithParams(path, options.params);
-  const token = getAuthToken();
+  const token = await ensureFreshAccessToken();
 
   const isBodyJson =
     options.body !== undefined &&
@@ -343,4 +385,20 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
     ...init,
     body: parsedBody,
   });
+}
+
+export async function ensureFreshAccessToken(): Promise<string | null> {
+  const token = getAuthToken();
+  if (!token) return null;
+
+  scheduleProactiveRefresh(token);
+
+  const expiry = decodeJwtExpiry(token);
+  if (!expiry) return token;
+
+  if (expiry - Date.now() <= 2 * 60_000) {
+    return (await refreshAccessToken()) ?? null;
+  }
+
+  return token;
 }
