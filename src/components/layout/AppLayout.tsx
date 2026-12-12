@@ -32,6 +32,7 @@ import { Quality } from '../../pages/Quality';
 import { Board } from '../../pages/Board';
 import { Proposed } from '../../pages/Proposed';
 import { StudentPage } from '../../pages/Student';
+import { clearAcceptedAccessNotice } from '../AccessNotice';
 
 /** Thin indeterminate bar shown during a background refetch of loaded data. */
 function FetchIndicator({ active }: { active: boolean }) {
@@ -341,6 +342,7 @@ export function AppLayout() {
   // redirects to /login (preserving the original page in location.state.from).
   useEffect(() => {
     const unsubscribe = onUnauthorized(() => {
+      clearAcceptedAccessNotice();
       logout.mutate(undefined, {
         onSettled: () => navigate('/login', { replace: true }),
       });
@@ -357,6 +359,7 @@ export function AppLayout() {
   const role = user.role;
 
   function onSignOut() {
+    clearAcceptedAccessNotice();
     logout.mutate(undefined, { onSettled: () => navigate('/login', { replace: true }) });
   }
 
