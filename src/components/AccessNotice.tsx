@@ -22,7 +22,31 @@ export function clearAcceptedAccessNotice() {
   }
 }
 
-export function ShortAccessNotice({ compact = false }: { compact?: boolean }) {
+export function ShortAccessNotice({
+  compact = false,
+  marquee = false,
+}: {
+  compact?: boolean;
+  marquee?: boolean;
+}) {
+  if (marquee) {
+    return (
+      <aside
+        aria-label="Restricted access notice"
+        className="access-marquee border-b border-[#D9A6A8] bg-[#FDF2F2] py-1.5 text-[11.5px] text-[#661A1E]"
+        tabIndex={0}
+      >
+        <span className="sr-only">{SHORT_ACCESS_NOTICE}</span>
+        <div className="access-marquee-window" aria-hidden="true">
+          <div className="access-marquee-track">
+            <span className="access-marquee-item">{SHORT_ACCESS_NOTICE}</span>
+            <span className="access-marquee-item">{SHORT_ACCESS_NOTICE}</span>
+          </div>
+        </div>
+      </aside>
+    );
+  }
+
   return (
     <aside
       aria-label="Restricted access notice"
@@ -31,7 +55,7 @@ export function ShortAccessNotice({ compact = false }: { compact?: boolean }) {
       }`}
     >
       <p className="mx-auto max-w-360">
-        <strong>Authorized users only.</strong> This system holds confidential and personal data belonging to the Visiola Foundation. Access without authorization, or with another person’s credentials, is prohibited and may violate data protection and computer misuse laws, including the Nigeria Data Protection Act 2023 and, where applicable, the GDPR. All activity is logged and monitored. By continuing, you confirm that you are the authorized user of these credentials and that you accept these terms.
+        <strong>Authorized users only.</strong> {SHORT_ACCESS_NOTICE}
       </p>
     </aside>
   );

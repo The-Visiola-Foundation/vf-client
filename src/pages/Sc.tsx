@@ -21,9 +21,11 @@ function EnrolmentOverview({
   sscCount,
   dscCount,
   hasMetrics,
+  unique,
   yearLabel,
 }: {
   total: number;
+  unique:number;
   sscCount: number;
   dscCount: number;
   hasMetrics: boolean;
@@ -34,8 +36,14 @@ function EnrolmentOverview({
       <SectionHeading>Enrolment overview</SectionHeading>
 
       <Grid4>
+          <Kpi
+          label="Unique students"
+          value={fmt(unique)}
+          sub="Each student counted once, across all STEM camps"
+          accent="blue"
+        />
         <Kpi
-          label="Total Students trained"
+          label="Total Enrolments"
           value={fmt(total)}
           sub="Summer and December camps combined"
           accent="purple"
@@ -44,7 +52,7 @@ function EnrolmentOverview({
         {sscCount ? <Kpi
           label="STEM Summer Camp"
           value={fmt(sscCount)}
-          accent="blue"
+          accent="green"
           sub={`Enrolments in the summer camp${yearLabel(0) ? '' : 's'}`}
         /> : undefined}
 
@@ -105,6 +113,7 @@ export function SC({ data, year }: { data: SCResponse, year: number }) {
   const total = Number.isFinite(data?.total) ? data.total : 0;
   const sscCount = Number.isFinite(data?.sscCount) ? data.sscCount : 0;
   const dscCount = Number.isFinite(data?.dscCount) ? data.dscCount : 0;
+  const unique = Number.isFinite(data?.uniqueStudentCount) ? data.uniqueStudentCount : 0;
   const hasMetrics = data?.metrics?.length > 0;
 
   const yearLabel = (year: number) => (year === 0 ? 'All Years' : String(year));
@@ -119,6 +128,7 @@ export function SC({ data, year }: { data: SCResponse, year: number }) {
 
       <EnrolmentOverview
         total={total}
+        unique={unique}
         sscCount={sscCount}
         dscCount={dscCount}
         hasMetrics={hasMetrics}

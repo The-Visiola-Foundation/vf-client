@@ -595,6 +595,7 @@ export interface SCResponse {
   total: number;
   sscCount: number;
   dscCount: number;
+  uniqueStudentCount: number;
   metrics: Metric[]
 }
 

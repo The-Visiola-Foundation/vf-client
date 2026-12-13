@@ -81,6 +81,40 @@
   }
 }
 
+.access-marquee-window {
+  width: 100%;
+  overflow: hidden;
+}
+
+.access-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: access-marquee 36s linear infinite;
+  will-change: transform;
+}
+
+.access-marquee-item {
+  display: inline-block;
+  flex: none;
+  white-space: nowrap;
+  padding-right: 5rem;
+}
+
+.access-marquee:hover .access-marquee-track,
+.access-marquee:focus-within .access-marquee-track,
+.access-marquee:focus .access-marquee-track {
+  animation-play-state: paused;
+}
+
+@keyframes access-marquee {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     animation: none !important;

@@ -23,7 +23,7 @@ export function Overview({ data }: { data: OverviewPayload }) {
       <Eyebrow>Programme monitoring</Eyebrow>
       <PageTitle>Overview</PageTitle>
       <Lede>
-    Programme reach at a glance, plus how completely the Afterschool STEM Clubs for Girls (ASCG) register has been filled in. Enrolment by year is on Reach and enrolment. Each programme's page covers its tracks or camps, and ASCG academic results.
+        Programme reach at a glance, plus how completely the Afterschool STEM Clubs for Girls (ASCG) register has been filled in. Enrolment by year is on Reach and enrolment. Each programme's page covers its tracks or camps, and ASCG academic results.
       </Lede>
 
       <Grid4>
@@ -63,9 +63,6 @@ export function Overview({ data }: { data: OverviewPayload }) {
         ))}
 
       </Grid2>
-
-
-
     </>
   );
 }

@@ -16,7 +16,7 @@ export function TopBar({
 
   return (
     <div className="sticky top-0 z-40">
-      <ShortAccessNotice compact />
+      <ShortAccessNotice compact marquee />
       <header className="flex flex-wrap items-center gap-4 border-b border-line bg-card px-5 py-3 max-[820px]:px-3.5">
         <img src={logoUrl} alt="The Visiola Foundation" className="block h-[38px] w-auto" />
         <div className="flex-1" />
