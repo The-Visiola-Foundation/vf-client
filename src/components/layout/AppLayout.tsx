@@ -199,13 +199,13 @@ function CbcRoute({ roleLabelText }: { roleLabelText: string }) {
     <>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <label className="flex items-center gap-3 text-sm text-subtle">
-          <span className="font-medium">Year</span>
+          <span className="font-medium">Programme year</span>
           <select
             value={year}
             onChange={(e) => changeYear(Number(e.target.value))}
             className="bg-paper border border-black/10 rounded-md px-2 py-1 font-mono text-sm"
           >
-            <option value={0}>All Years</option>
+            <option value={0}>All years</option>
             {ASCG_YEARS.map((y) => (
               <option key={y} value={y}>{y}</option>
             ))}
@@ -261,13 +261,13 @@ function ScRoute({ roleLabelText }: { roleLabelText: string }) {
     <>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <label className="flex items-center gap-3 text-sm text-subtle">
-          <span className="font-medium">Year</span>
+          <span className="font-medium">Programme year</span>
           <select
             value={year}
             onChange={(e) => changeYear(Number(e.target.value))}
             className="bg-paper border border-black/10 rounded-md px-2 py-1 font-mono text-sm"
           >
-            <option value={0}>All Years</option>
+            <option value={0}>All years</option>
             {SC_YEARS.map((y) => (
               <option key={y} value={y}>{y}</option>
             ))}
@@ -324,7 +324,7 @@ function StaticRoute() {
     case 'cbc':
       return <Cbc data={{ year: 0, total: 0, uniqueCount: 0, tracks: [] }} year={0} />;
     case 'sc':
-      return <SC data={{ year: 0, total: 0, sscCount: 0, dscCount: 0, metrics: [] }} year={0} />;
+      return <SC data={{ year: 0, uniqueStudentCount: 0, total: 0, sscCount: 0, dscCount: 0, metrics: [] }} year={0} />;
     default:
       return <Proposed />;
   }

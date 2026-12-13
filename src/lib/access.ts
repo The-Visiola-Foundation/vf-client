@@ -45,17 +45,17 @@ export const ROLES: RoleDef[] = [
 
 export const PAGES: PageDef[] = [
   { id: 'overview', label: 'Overview', group: 'Programmes' },
-  { id: 'reach', label: 'Reach and enrolment', group: 'Programmes' },
-  { id: 'ascg', label: 'ASCG academic', group: 'Programmes' },
+  { id: 'reach', label: 'Enrolment', group: 'Programmes' },
+  { id: 'ascg', label: 'ASCG Academic', group: 'Programmes' },
   { id: 'cbc', label: 'Coding Boot Camp', group: 'Programmes' },
   { id: 'sc', label: 'STEM Camps', group: 'Programmes' },
-  { id: 'register', label: 'Student register', group: 'Records' },
-  { id: 'filters', label: 'ASCG participation', group: 'Records', hidden: true },
-  { id: 'cbc-participation', label: 'CBC participation', group: 'Records', hidden: true },
-  { id: 'sc-participation', label: 'STEM Camps participation', group: 'Records', hidden: true },
-  // { id: 'quality', label: 'Data quality', group: 'Records' },
-  { id: 'board', label: 'Board summary', group: 'Governance' },
-  // { id: 'proposed', label: 'Metrics to add', group: 'Governance' },
+  { id: 'register', label: 'Student Register', group: 'Records' },
+  { id: 'filters', label: 'ASCG Participation', group: 'Records', hidden: true },
+  { id: 'cbc-participation', label: 'CBC Participation', group: 'Records', hidden: true },
+  { id: 'sc-participation', label: 'STEM Camps Participation', group: 'Records', hidden: true },
+  // { id: 'quality', label: 'Data Quality', group: 'Records' },
+  { id: 'board', label: 'Board Summary', group: 'Governance' },
+  // { id: 'proposed', label: 'Metrics to Add', group: 'Governance' },
 ];
 
 export const DEFAULT_ROLE: Role = 'admin';

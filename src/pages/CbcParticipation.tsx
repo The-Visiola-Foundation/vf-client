@@ -199,7 +199,7 @@ export function CbcParticipation(_props: { data?: unknown }) {
   return (
     <>
       <Eyebrow>Records · key staff only</Eyebrow>
-      <PageTitle>CBC Enrolments</PageTitle>
+      <PageTitle>CBC enrolments</PageTitle>
       <Lede>
         Search, review and manage CBC enrolment records by student name, year and track.
       </Lede>

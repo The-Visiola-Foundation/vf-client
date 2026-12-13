@@ -1,4 +1,3 @@
-import { ShortAccessNotice } from '../AccessNotice';
 
 export function Footer({
   roleLabel,
@@ -11,8 +10,6 @@ export function Footer({
       <div className="pt-4 text-[12px] text-muted">
         The Visiola Foundation · Management Information System ·
         Signed in as <b>{roleLabel}</b>.
-      </div>
-      <ShortAccessNotice />
-    </footer>
+      </div>    </footer>
   );
 }

@@ -280,19 +280,19 @@ function ChangeKpis({
   return (
     <Grid4>
       <Kpi
-        label="Improved"
+        label="GPA increased"
         value={pct(share(improved, totalRecords))}
         sub={`${improved} of ${totalRecords} with grades in term 1 and term 3`}
         accent="green"
       />
       <Kpi
-        label="Stable"
+        label="GPA stable"
         value={pct(share(stable, totalRecords))}
         sub={`${stable} whose GPA changed by ${THRESHOLD_LABEL} or less`}
         accent="purple"
       />
       <Kpi
-        label="Declined"
+        label="GPA decreased"
         value={pct(share(declined, totalRecords))}
         sub={`${declined} whose GPA fell by more than ${THRESHOLD_LABEL}`}
         accent="red"
@@ -369,17 +369,17 @@ function ChangeBar({ summary }: Pick<AscgMetrics, 'summary'>) {
         total={summary.totalRecords}
         segments={[
           {
-            label: `Improved (rose by more than ${THRESHOLD_LABEL})`,
+            label: `GPA increased (rose by more than ${THRESHOLD_LABEL})`,
             v: summary.improved,
             c: CHANGE_COLORS.improved,
           },
           {
-            label: `Stable (within ${THRESHOLD_LABEL})`,
+            label: `GPA stable (within ${THRESHOLD_LABEL})`,
             v: summary.stable,
             c: CHANGE_COLORS.stable,
           },
           {
-            label: `Declined (fell by more than ${THRESHOLD_LABEL})`,
+            label: `GPA decreased (fell by more than ${THRESHOLD_LABEL})`,
             v: summary.declined,
             c: CHANGE_COLORS.declined,
           },
@@ -406,9 +406,9 @@ function SubjectTable({ gradeRows }: Pick<AscgMetrics, 'gradeRows'>) {
             <Th align="right">Avg. term 1</Th>
             <Th align="right">Avg. term 2</Th>
             <Th align="right">Avg. term 3</Th>
-            <Th align="right">Improved</Th>
-            <Th align="right">Stable</Th>
-            <Th align="right">Declined</Th>
+            <Th align="right">GPA increased</Th>
+            <Th align="right">GPA stable</Th>
+            <Th align="right">GPA decreased</Th>
             <Th align="right">% improved</Th>
           </tr>
         </thead>

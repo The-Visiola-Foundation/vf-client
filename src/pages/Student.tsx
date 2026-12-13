@@ -223,7 +223,7 @@ function extractParticipations(student: Student): ParticipationRecord[] {
       entityId: p.id,
       program: 'ASCG',
       year: p.year,
-      detail: [p.type || 'Afterschool STEM Club', p.class ? `Class ${p.class}` : null]
+      detail: [p.type || 'After-School STEM Club', p.class ? `Class ${p.class}` : null]
         .filter(Boolean)
         .join(' · '),
       venue: p.schoolName || null,
