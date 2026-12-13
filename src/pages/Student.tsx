@@ -23,6 +23,12 @@ import { ageOf, fmt } from '../lib/format';
 import { Eyebrow, Grid4, Heading, PageTitle } from '../components/ui/layout';
 import { Blank, Card, Kpi, Notice } from '../components/ui/primitives';
 import { Table, TableWrap, Td, Th, Tr } from '../components/ui/table';
+import {
+  CbcOutcome,
+  PriorTechEducation,
+  PriorTechExperience,
+  TechEngagement,
+} from '../types/backend';
 
 /**
  * CRUD editing is enabled for all section types.
@@ -52,10 +58,10 @@ interface ParticipationRecord {
 interface FormField {
   name: string;
   label: string;
-  /** Any HTML input type, plus 'checkbox', 'school', and 'track' (a dropdown of schools, value = school id). */
+  /** Any HTML input type, plus 'checkbox', 'school', and 'track'. */
   type?: string;
   placeholder?: string;
-  options?: string[];
+  options?: Array<string | { value: string; label: string }>;
 }
 
 
@@ -355,17 +361,73 @@ const sectionFields: Record<SectionEditorType, FormField[]> = {
   ],
   'cbc-profile': [
     { name: 'school', label: 'School' },
-    { name: 'priorTechEducation', label: 'Prior technology education' },
-    { name: 'priorTechExperience', label: 'Prior technology experience' },
-    { name: 'track', label: 'Track' },
+    {
+      name: 'priorTechEducation',
+      label: 'Prior technology education',
+      options: [
+        { value: PriorTechEducation.NONE, label: 'None' },
+        { value: PriorTechEducation.SELF_TAUGHT, label: 'Self-taught' },
+        { value: PriorTechEducation.ONLINE_COURSE, label: 'Online course' },
+        { value: PriorTechEducation.BOOTCAMP, label: 'Bootcamp' },
+        { value: PriorTechEducation.FORMAL_EDUCATION, label: 'Formal education' },
+        { value: PriorTechEducation.OTHER, label: 'Other' },
+      ],
+    },
+    {
+      name: 'priorTechExperience',
+      label: 'Prior technology experience',
+      options: [
+        { value: PriorTechExperience.NONE, label: 'None' },
+        { value: PriorTechExperience.LESS_THAN_1_YEAR, label: 'Less than 1 year' },
+        { value: PriorTechExperience.ONE_TO_TWO_YEARS, label: '1 to 2 years' },
+        { value: PriorTechExperience.TWO_TO_THREE_YEARS, label: '2 to 3 years' },
+        { value: PriorTechExperience.THREE_PLUS_YEARS, label: '3 or more years' },
+      ],
+    },
     { name: 'completedProgram', label: 'Completed programme', type: 'checkbox' },
-    { name: 'outcomeAt6Months', label: 'Outcome at 6 months' },
-    { name: 'outcomeAt12Months', label: 'Outcome at 12 months' },
+    {
+      name: 'outcomeAt6Months',
+      label: 'Outcome at 6 months',
+      options: [
+        { value: CbcOutcome.EMPLOYED_FULL_TIME, label: 'Employed full-time' },
+        { value: CbcOutcome.EMPLOYED_PART_TIME, label: 'Employed part-time' },
+        { value: CbcOutcome.FREELANCE, label: 'Freelance' },
+        { value: CbcOutcome.INTERNSHIP, label: 'Internship' },
+        { value: CbcOutcome.SELF_EMPLOYED, label: 'Self-employed' },
+        { value: CbcOutcome.FURTHER_EDUCATION, label: 'Further education' },
+        { value: CbcOutcome.UNEMPLOYED, label: 'Unemployed' },
+        { value: CbcOutcome.OTHER, label: 'Other' },
+        { value: CbcOutcome.UNKNOWN, label: 'Unknown' },
+      ],
+    },
+    {
+      name: 'outcomeAt12Months',
+      label: 'Outcome at 12 months',
+      options: [
+        { value: CbcOutcome.EMPLOYED_FULL_TIME, label: 'Employed full-time' },
+        { value: CbcOutcome.EMPLOYED_PART_TIME, label: 'Employed part-time' },
+        { value: CbcOutcome.FREELANCE, label: 'Freelance' },
+        { value: CbcOutcome.INTERNSHIP, label: 'Internship' },
+        { value: CbcOutcome.SELF_EMPLOYED, label: 'Self-employed' },
+        { value: CbcOutcome.FURTHER_EDUCATION, label: 'Further education' },
+        { value: CbcOutcome.UNEMPLOYED, label: 'Unemployed' },
+        { value: CbcOutcome.OTHER, label: 'Other' },
+        { value: CbcOutcome.UNKNOWN, label: 'Unknown' },
+      ],
+    },
     { name: 'roleTitle', label: 'Current role title' },
     { name: 'company', label: 'Company or employer' },
     { name: 'industry', label: 'Industry' },
-    { name: 'techEngagementLevel', label: 'Technology engagement level' },
-    { name: 'cohort', label: 'Cohort', options: ['one', 'two', 'weekend'] },
+    {
+      name: 'techEngagementLevel',
+      label: 'Technology engagement level',
+      options: [
+        { value: TechEngagement.FULLY_ENGAGED, label: 'Fully engaged' },
+        { value: TechEngagement.PARTIALLY_ENGAGED, label: 'Partially engaged' },
+        { value: TechEngagement.NOT_ENGAGED, label: 'Not engaged' },
+        { value: TechEngagement.UNKNOWN, label: 'Unknown' },
+      ],
+    },
   ],
   'ascg-participation': [
     { name: 'schoolId', label: 'School', type: 'school' },
@@ -373,7 +435,6 @@ const sectionFields: Record<SectionEditorType, FormField[]> = {
     { name: 'year', label: 'Year', type: 'number' },
   ],
   'cbc-participation': [
-    { name: 'cohort', label: 'Cohort', options: ['one', 'two', 'weekend'] },
     { name: 'trackId', label: 'Track', type: 'track' },
     { name: 'year', label: 'Year', type: 'number' },
   ],
@@ -739,18 +800,15 @@ function SectionFormModal({
         }
         case 'cbc-profile': {
           const payload: CbcProfilePayload = {
-            // school: optionalString('school'),
-            priorTechEducation: optionalString('priorTechEducation'),
-            priorTechExperience: optionalString('priorTechExperience'),
-            track: optionalString('track'),
+            priorTechEducation: optionalString('priorTechEducation') as PriorTechEducation | null,
+            priorTechExperience: optionalString('priorTechExperience') as PriorTechExperience | null,
             completedProgram: Boolean(form.completedProgram),
-            outcomeAt6Months: optionalString('outcomeAt6Months'),
-            outcomeAt12Months: optionalString('outcomeAt12Months'),
+            outcomeAt6Months: optionalString('outcomeAt6Months') as CbcOutcome | null,
+            outcomeAt12Months: optionalString('outcomeAt12Months') as CbcOutcome | null,
             roleTitle: optionalString('roleTitle'),
             company: optionalString('company'),
             industry: optionalString('industry'),
-            techEngagementLevel: optionalString('techEngagementLevel'),
-            cohort: optionalString('cohort'),
+            techEngagementLevel: optionalString('techEngagementLevel') as TechEngagement | null,
           };
           await saveSection.mutateAsync({ type, studentId: student.id, recordId, payload });
           break;
@@ -770,7 +828,6 @@ function SectionFormModal({
           const payload: CbcParticipationPayload = {
             track: selectedTrack?.track ?? optionalString('track'),
             trackId: optionalString('trackId'),
-            cohort: optionalString('cohort'),
             year: year!,
           };
           await saveSection.mutateAsync({ type, studentId: student.id, recordId, payload });
@@ -889,11 +946,15 @@ function SectionFormModal({
                         className={inputClass}
                       >
                         <option value="">Not recorded</option>
-                        {field.options.map((option) => (
-                          <option key={option} value={option}>
-                            {option}
-                          </option>
-                        ))}
+                        {field.options.map((option) => {
+                          const value = typeof option === 'string' ? option : option.value;
+                          const label = typeof option === 'string' ? option : option.label;
+                          return (
+                            <option key={value} value={value}>
+                              {label}
+                            </option>
+                          );
+                        })}
                       </select>
                     </>
                   ) : (
@@ -1496,7 +1557,6 @@ export function StudentPage({ studentId: explicitId }: { studentId?: string }) {
                           <Th>Year</Th>
                           {program === 'ASCG' && <Th>School</Th>}
                           {program === 'ASCG' && <Th>Class</Th>}
-                          {program === 'CBC' && <Th>Cohort</Th>}
                           {program === 'CBC' && <Th>Track</Th>}
                           {program === 'SC' && <Th>Camp Type</Th>}
                           <Th>Actions</Th>
@@ -1514,7 +1574,6 @@ export function StudentPage({ studentId: explicitId }: { studentId?: string }) {
                             )}
                             {program === 'CBC' && (
                               <>
-                                <Td>{formatCohort(record.raw.cohort) ?? <Blank />}</Td>
                                 <Td>{formatValue(record.raw.track)}</Td>
                               </>
                             )}

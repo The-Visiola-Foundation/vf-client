@@ -4,6 +4,12 @@
  */
 import { api } from './client';
 import { isBackendConfigured } from './config';
+import type {
+  CbcOutcome,
+  PriorTechEducation,
+  PriorTechExperience,
+  TechEngagement,
+} from '../../types/backend';
 
 type Nullable<T> = T | null;
 
@@ -43,17 +49,15 @@ export interface AscgProfilePayload {
 
 export interface CbcProfilePayload {
   // school?: Nullable<string>;
-  priorTechEducation?: Nullable<string>;
-  priorTechExperience?: Nullable<string>;
-  track?: Nullable<string>;
+  priorTechEducation?: Nullable<PriorTechEducation>;
+  priorTechExperience?: Nullable<PriorTechExperience>;
   completedProgram?: Nullable<boolean>;
-  outcomeAt6Months?: Nullable<string>;
-  outcomeAt12Months?: Nullable<string>;
+  outcomeAt6Months?: Nullable<CbcOutcome>;
+  outcomeAt12Months?: Nullable<CbcOutcome>;
   roleTitle?: Nullable<string>;
   company?: Nullable<string>;
   industry?: Nullable<string>;
-  techEngagementLevel?: Nullable<string>;
-  cohort?: Nullable<string>;
+  techEngagementLevel?: Nullable<TechEngagement>;
 }
 
 export interface AscgParticipationPayload {
