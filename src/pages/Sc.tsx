@@ -43,7 +43,7 @@ function EnrolmentOverview({
           accent="blue"
         />
         <Kpi
-          label="Total Enrolments"
+          label="Total enrolments"
           value={fmt(total)}
           sub="Summer and December camps combined"
           accent="purple"
@@ -116,12 +116,12 @@ export function SC({ data, year }: { data: SCResponse, year: number }) {
   const unique = Number.isFinite(data?.uniqueStudentCount) ? data.uniqueStudentCount : 0;
   const hasMetrics = data?.metrics?.length > 0;
 
-  const yearLabel = (year: number) => (year === 0 ? 'All Years' : String(year));
+  const yearLabel = (year: number) => (year === 0 ? 'All years' : String(year));
 
   return (
     <>
       <Eyebrow>STEM Camps (SC)</Eyebrow>
-      <PageTitle>STEM Camps Participation</PageTitle>
+      <PageTitle>STEM Camps participation</PageTitle>
       <Lede>
         Students enrolled in the STEM Summer Camp and the December STEM Camps in {yearLabel(year)}.
       </Lede>

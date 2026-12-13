@@ -23,13 +23,15 @@ export function Overview({ data }: { data: OverviewPayload }) {
       <Eyebrow>Programme monitoring</Eyebrow>
       <PageTitle>Overview</PageTitle>
       <Lede>
-        Programme reach at a glance, plus how completely the Afterschool STEM Clubs for Girls (ASCG) register has been filled in. Enrolment by year is on Reach and enrolment. Each programme's page covers its tracks or camps, and ASCG academic results.
+        How many girls have joined our programmes, and how complete the After-School STEM
+        Clubs for Girls (ASCG) register is. Enrolment by year is on the Enrolment page. Each
+        programme page covers its tracks or camps and ASCG academic results.
       </Lede>
 
       <Grid4>
         <Kpi label="Unique students" value={fmt(data.students)} accent="blue" sub="Each girl counted once, across all years and programmes" />
         <Kpi
-          label="Total Enrolments"
+          label="Total enrolments"
           value={fmt(data.participation)}
           sub={`${fmt(data.participation - data.students)} repeat enrolments after a girl's first year`}
           accent="green"
