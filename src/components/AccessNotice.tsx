@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 export const ACCESS_NOTICE_STORAGE_KEY = 'vf-mis-access-notice-accepted';
-export const PRIVACY_EMAIL = 'privacy@visiola.org';
+export const PRIVACY_EMAIL = 'whistleblowing@visiolafoundation.org';
 
 export const SHORT_ACCESS_NOTICE =
   'Authorized users only. This system holds confidential and personal data belonging to the Visiola Foundation. Access without authorization, or with another person’s credentials, is prohibited and may violate data protection and computer misuse laws, including the Nigeria Data Protection Act 2023 and, where applicable, the GDPR. All activity is logged and monitored. By continuing, you confirm that you are the authorized user of these credentials and that you accept these terms.';
