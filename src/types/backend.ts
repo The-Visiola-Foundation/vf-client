@@ -79,8 +79,75 @@ export interface AuthTokens {
   refreshToken: string;
 }
 
-export interface LoginResponse extends AuthTokens {
+/* ── Mandatory password change + TOTP auth flow ─────────────────────────── */
+
+export interface PasswordChangeRequiredResponse {
+  passwordChangeRequired: true;
+  passwordChangeToken: string;
+}
+
+export interface TwoFactorSetupRequiredResponse {
+  twoFactorSetupRequired: true;
+  setupToken: string;
+}
+
+export interface TwoFactorRequiredResponse {
+  twoFactorRequired: true;
+  challengeToken: string;
+}
+
+export type PendingAuthResponse =
+  | PasswordChangeRequiredResponse
+  | TwoFactorSetupRequiredResponse
+  | TwoFactorRequiredResponse;
+
+/** Final response once the backend has issued a real session. */
+export interface CompletedAuthResponse extends AuthTokens {
   user: BackendUser;
+  backupCodes?: string[];
+}
+
+/** `POST /auth/login` — may stop at a temporary-password or 2FA step. */
+export type LoginResponse = PendingAuthResponse | CompletedAuthResponse;
+
+export interface ChangePasswordDto {
+  passwordChangeToken: string;
+  newPassword: string;
+}
+
+/** `POST /auth/change-password` — continue to setup or challenge. */
+export type ChangePasswordResponse =
+  | TwoFactorSetupRequiredResponse
+  | TwoFactorRequiredResponse
+  | CompletedAuthResponse;
+
+export interface TwoFactorSetupDto {
+  setupToken: string;
+}
+
+/** `POST /auth/2fa/setup` */
+export interface TwoFactorSetupResponse {
+  qrCodeDataUrl: string;
+}
+
+export interface TwoFactorVerifySetupDto {
+  setupToken: string;
+  code: string;
+}
+
+/** `POST /auth/2fa/verify-setup` — includes one-time recovery codes. */
+export interface TwoFactorVerifySetupResponse extends CompletedAuthResponse {
+  backupCodes: string[];
+}
+
+export interface TwoFactorVerifyDto {
+  challengeToken: string;
+  code: string;
+}
+
+export interface TwoFactorBackupVerifyDto {
+  challengeToken: string;
+  backupCode: string;
 }
 
 export interface RegisterResponse extends AuthTokens {

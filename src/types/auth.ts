@@ -1,12 +1,24 @@
 import type { Role } from '../lib/access';
 import type {
   BackendUser,
+  ChangePasswordDto,
+  ChangePasswordResponse,
+  CompletedAuthResponse,
   LoginDto,
   LoginResponse,
+  PendingAuthResponse,
   RefreshResponse,
   RegisterDto,
   RegisterResponse,
   ResetPasswordDto,
+  TwoFactorBackupVerifyDto,
+  TwoFactorRequiredResponse,
+  TwoFactorSetupDto,
+  TwoFactorSetupRequiredResponse,
+  TwoFactorSetupResponse,
+  TwoFactorVerifyDto,
+  TwoFactorVerifySetupDto,
+  TwoFactorVerifySetupResponse,
 } from './backend';
 
 /** The signed-in user. `role` is the single source of truth for the menu. */
@@ -29,14 +41,36 @@ export interface RefreshInput {
 
 export interface ResetPasswordInput extends ResetPasswordDto {}
 
+export interface ChangePasswordInput extends ChangePasswordDto {}
+
+export interface TwoFactorSetupInput extends TwoFactorSetupDto {}
+
+export interface TwoFactorVerifySetupInput extends TwoFactorVerifySetupDto {}
+
+export interface TwoFactorVerifyInput extends TwoFactorVerifyDto {}
+
+export interface TwoFactorBackupVerifyInput extends TwoFactorBackupVerifyDto {}
+
 /** Re-exports so callers can import backend auth contracts from one place. */
 export type {
+  ChangePasswordDto,
+  ChangePasswordResponse,
+  CompletedAuthResponse,
   LoginDto,
   LoginResponse,
+  PendingAuthResponse,
   RefreshResponse,
   RegisterDto,
   RegisterResponse,
   ResetPasswordDto,
+  TwoFactorBackupVerifyDto,
+  TwoFactorRequiredResponse,
+  TwoFactorSetupDto,
+  TwoFactorSetupRequiredResponse,
+  TwoFactorSetupResponse,
+  TwoFactorVerifyDto,
+  TwoFactorVerifySetupDto,
+  TwoFactorVerifySetupResponse,
   BackendUser,
 };
 

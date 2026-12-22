@@ -1,7 +1,20 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { AuthUser, LoginInput } from '../types/auth';
 import type { Role } from '../lib/access';
-import { isBackendConfigured, login, logout, restoreSession } from '../lib/api';
+import {
+  changePassword,
+  isBackendConfigured,
+  login,
+  logout,
+  restoreSession,
+  startTwoFactorSetup,
+  verifyTwoFactor,
+  verifyTwoFactorBackup,
+  verifyTwoFactorSetup,
+  type AuthResult,
+  type TwoFactorSetupCompleted,
+  type TwoFactorSetupStart,
+} from '../lib/api';
 import { queryKeys } from './keys';
 
 /**
@@ -20,17 +33,76 @@ export function useSession() {
   });
 }
 
-export function useLogin() {
+/** Only completed auth results update the session cache. */
+function useApplyCompletedSession() {
   const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (vars: { input: LoginInput; demoRole?: Role }) =>
-      login(vars.input, vars.demoRole),
-    onSuccess: (user) => {
-      qc.setQueryData<AuthUser | null>(queryKeys.session, user);
-      if (isBackendConfigured) {
-        // Dashboard payload is per-user server-side; refetch under the new token.
-        qc.invalidateQueries({ queryKey: queryKeys.dashboard });
-      }
+  return (user: AuthUser) => {
+    qc.setQueryData<AuthUser | null>(queryKeys.session, user);
+    if (isBackendConfigured) {
+      // Dashboard payload is per-user server-side; refetch under the new token.
+      qc.invalidateQueries({ queryKey: queryKeys.dashboard });
+    }
+  };
+}
+
+export function useLogin() {
+  const applyCompleted = useApplyCompletedSession();
+  return useMutation<AuthResult, Error, { input: LoginInput; demoRole?: Role }>({
+    mutationFn: (vars) => login(vars.input, vars.demoRole),
+    onSuccess: (result) => {
+      if (result.status === 'completed') applyCompleted(result.user);
+    },
+  });
+}
+
+export function useChangePassword() {
+  const applyCompleted = useApplyCompletedSession();
+  return useMutation<
+    AuthResult,
+    Error,
+    { passwordChangeToken: string; newPassword: string }
+  >({
+    mutationFn: (vars) => changePassword(vars),
+    onSuccess: (result) => {
+      if (result.status === 'completed') applyCompleted(result.user);
+    },
+  });
+}
+
+export function useStartTwoFactorSetup() {
+  return useMutation<TwoFactorSetupStart, Error, string>({
+    mutationFn: (setupToken) => startTwoFactorSetup(setupToken),
+  });
+}
+
+export function useVerifyTwoFactorSetup() {
+  const applyCompleted = useApplyCompletedSession();
+  return useMutation<
+    TwoFactorSetupCompleted,
+    Error,
+    { setupToken: string; code: string }
+  >({
+    mutationFn: (vars) => verifyTwoFactorSetup(vars.setupToken, vars.code),
+    onSuccess: (result) => applyCompleted(result.user),
+  });
+}
+
+export function useVerifyTwoFactor() {
+  const applyCompleted = useApplyCompletedSession();
+  return useMutation<AuthResult, Error, { challengeToken: string; code: string }>({
+    mutationFn: (vars) => verifyTwoFactor(vars.challengeToken, vars.code),
+    onSuccess: (result) => {
+      if (result.status === 'completed') applyCompleted(result.user);
+    },
+  });
+}
+
+export function useVerifyBackupCode() {
+  const applyCompleted = useApplyCompletedSession();
+  return useMutation<AuthResult, Error, { challengeToken: string; backupCode: string }>({
+    mutationFn: (vars) => verifyTwoFactorBackup(vars.challengeToken, vars.backupCode),
+    onSuccess: (result) => {
+      if (result.status === 'completed') applyCompleted(result.user);
     },
   });
 }
