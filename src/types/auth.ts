@@ -1,5 +1,6 @@
 import type { Role } from '../lib/access';
 import type {
+  AuthenticatedPasswordChangeDto,
   BackendUser,
   ChangePasswordDto,
   ChangePasswordResponse,
@@ -43,6 +44,8 @@ export interface ResetPasswordInput extends ResetPasswordDto {}
 
 export interface ChangePasswordInput extends ChangePasswordDto {}
 
+export interface AuthenticatedPasswordChangeInput extends AuthenticatedPasswordChangeDto {}
+
 export interface TwoFactorSetupInput extends TwoFactorSetupDto {}
 
 export interface TwoFactorVerifySetupInput extends TwoFactorVerifySetupDto {}
@@ -53,6 +56,7 @@ export interface TwoFactorBackupVerifyInput extends TwoFactorBackupVerifyDto {}
 
 /** Re-exports so callers can import backend auth contracts from one place. */
 export type {
+  AuthenticatedPasswordChangeDto,
   ChangePasswordDto,
   ChangePasswordResponse,
   CompletedAuthResponse,

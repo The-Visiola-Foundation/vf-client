@@ -115,6 +115,12 @@ export interface ChangePasswordDto {
   newPassword: string;
 }
 
+/** `PATCH /auth/password` — change a password from an authenticated session. */
+export interface AuthenticatedPasswordChangeDto {
+  currentPassword: string;
+  newPassword: string;
+}
+
 /** `POST /auth/change-password` — continue to setup or challenge. */
 export type ChangePasswordResponse =
   | TwoFactorSetupRequiredResponse

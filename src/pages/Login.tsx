@@ -8,6 +8,7 @@ import {
   logoUrl,
   MIN_PASSWORD_LENGTH,
   TOTP_CODE_PATTERN,
+  isBackendConfigured,
   type AuthResult,
   type TwoFactorSetupCompleted,
 } from '../lib/api';
@@ -24,8 +25,6 @@ import type { AuthUser } from '../types/auth';
 import { Notice } from '../components/ui/primitives';
 import { AccessNoticeDialog, hasAcceptedAccessNotice } from '../components/AccessNotice';
 import { SessionSplash } from './RequireAuth';
-
-const isBackendConfigured= true
 
 const inputClass =
   'w-full rounded-[7px] border border-line-2 bg-card px-2.5 py-[7px] text-[13px]';

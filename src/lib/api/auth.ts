@@ -21,6 +21,7 @@
  */
 import type { AuthUser, LoginInput } from '../../types/auth';
 import type {
+  AuthenticatedPasswordChangeDto,
   BackendUser,
   CompletedAuthResponse,
   TwoFactorSetupResponse,
@@ -280,6 +281,24 @@ export async function changePassword(input: {
   return resolveAuthResponse(res);
 }
 
+/** Change the password from an authenticated, MFA-verified session. */
+export async function changeAuthenticatedPassword(
+  input: AuthenticatedPasswordChangeDto,
+): Promise<void> {
+  if (!input.currentPassword) {
+    throw new ApiError('Enter your current password.', 400);
+  }
+  if (input.newPassword.length < MIN_PASSWORD_LENGTH) {
+    throw new ApiError(
+      `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`,
+      400,
+      undefined,
+      'weak_password',
+    );
+  }
+  await api.patch<unknown>('/auth/password', input);
+}
+
 /** Fetch the authenticator QR code for a pending setup token. */
 export async function startTwoFactorSetup(setupToken: string): Promise<TwoFactorSetupStart> {
   const res = await api.post<TwoFactorSetupResponse>('/auth/2fa/setup', { setupToken });
@@ -390,6 +409,11 @@ export async function logout(): Promise<void> {
       /* signing out locally is what matters — a dead token is harmless */
     }
   }
+  clearLocalSession();
+}
+
+/** Clear this browser's credentials and persisted session without an API call. */
+export function clearLocalSession(): void {
   clearAuthTokens();
   writeStoredSession(null);
 }

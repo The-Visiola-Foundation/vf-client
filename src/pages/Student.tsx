@@ -436,6 +436,15 @@ const sectionFields: Record<SectionEditorType, FormField[]> = {
   ],
   'cbc-participation': [
     { name: 'trackId', label: 'Track', type: 'track' },
+    {
+      name: 'cohort',
+      label: 'Cohort',
+      options: [
+        { value: 'one', label: 'Cohort One' },
+        { value: 'two', label: 'Cohort Two' },
+        { value: 'weekend', label: 'Weekend Cohort' },
+      ],
+    },
     { name: 'year', label: 'Year', type: 'number' },
   ],
   'sc-participation': [
@@ -772,6 +781,14 @@ function SectionFormModal({
       return;
     }
 
+    if (
+      type === 'cbc-participation' &&
+      (!optionalString('trackId') || !optionalString('cohort'))
+    ) {
+      setError('Select a track and cohort before saving the CBC enrolment.');
+      return;
+    }
+
     try {
       switch (type) {
         case 'ascg-profile': {
@@ -828,6 +845,7 @@ function SectionFormModal({
           const payload: CbcParticipationPayload = {
             track: selectedTrack?.track ?? optionalString('track'),
             trackId: optionalString('trackId'),
+            cohort: optionalString('cohort'),
             year: year!,
           };
           await saveSection.mutateAsync({ type, studentId: student.id, recordId, payload });

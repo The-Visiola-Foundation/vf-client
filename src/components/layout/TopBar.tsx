@@ -1,17 +1,22 @@
+import { useState } from 'react';
 import type { AuthUser } from '../../types/auth';
 import { ROLES } from '../../lib/access';
 import { logoUrl } from '../../lib/api';
 import { ShortAccessNotice } from '../AccessNotice';
+import { ChangePasswordDialog } from '../security/ChangePasswordDialog';
 
 export function TopBar({
   user,
   signingOut,
   onSignOut,
+  onPasswordChanged,
 }: {
   user: AuthUser;
   signingOut: boolean;
   onSignOut: () => void;
+  onPasswordChanged: () => void;
 }) {
+  const [isPasswordDialogOpen, setPasswordDialogOpen] = useState(false);
   const roleName = ROLES.find((r) => r.id === user.role)?.label ?? user.role;
 
   return (
@@ -28,6 +33,14 @@ export function TopBar({
         </span>
         <button
           type="button"
+          onClick={() => setPasswordDialogOpen(true)}
+          disabled={signingOut}
+          className="rounded-[7px] border border-line-2 bg-card px-[13px] py-[7px] text-[13px] font-semibold text-ink-2 hover:border-ink disabled:cursor-wait disabled:opacity-70"
+        >
+          Change password
+        </button>
+        <button
+          type="button"
           onClick={onSignOut}
           disabled={signingOut}
           className="rounded-[7px] border border-line-2 bg-card px-[13px] py-[7px] text-[13px] font-semibold text-ink hover:border-ink disabled:cursor-wait disabled:opacity-70"
@@ -35,6 +48,12 @@ export function TopBar({
           {signingOut ? 'Signing out…' : 'Sign out'}
         </button>
       </header>
+      {isPasswordDialogOpen ? (
+        <ChangePasswordDialog
+          onClose={() => setPasswordDialogOpen(false)}
+          onSuccess={onPasswordChanged}
+        />
+      ) : null}
     </div>
   );
 }

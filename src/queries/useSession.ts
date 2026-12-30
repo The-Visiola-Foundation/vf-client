@@ -3,6 +3,8 @@ import type { AuthUser, LoginInput } from '../types/auth';
 import type { Role } from '../lib/access';
 import {
   changePassword,
+  changeAuthenticatedPassword,
+  clearLocalSession,
   isBackendConfigured,
   login,
   logout,
@@ -65,6 +67,20 @@ export function useChangePassword() {
     mutationFn: (vars) => changePassword(vars),
     onSuccess: (result) => {
       if (result.status === 'completed') applyCompleted(result.user);
+    },
+  });
+}
+
+/** Self-service password change; success invalidates the current browser session. */
+export function useChangeAuthenticatedPassword() {
+  const qc = useQueryClient();
+  return useMutation<void, Error, { currentPassword: string; newPassword: string }>({
+    mutationFn: changeAuthenticatedPassword,
+    onSuccess: () => {
+      clearLocalSession();
+      qc.setQueryData<AuthUser | null>(queryKeys.session, null);
+      qc.removeQueries({ queryKey: queryKeys.dashboard });
+      qc.setQueryData<string[]>(queryKeys.registerEdits, []);
     },
   });
 }
