@@ -1,20 +1,18 @@
+/** Types shared by the dashboard UI and its transitional API adapters. */
 export type MatchStatus = 'confirmed' | 'ambiguous' | 'unmatched';
 export type Band = 'Improved' | 'Stable' | 'Declined';
 export type Severity = 'error' | 'warning';
 
 
-export enum AcademicTerm {
-  TERM_1 = 'Term 1',
-  TERM_2 = 'Term 2',
-  TERM_3 = 'Term 3',
-}
+export type AcademicTerm = 'Term 1' | 'Term 2' | 'Term 3';
 
 /**
- * Legacy UI-snapshot types (snake_case, derived from `mis-dashboard.json`).
+ * Snapshot-shaped and transitional UI types. Several older structures retain
+ * snake_case because they match `mis-dashboard.json` or existing endpoints.
  *
- * @deprecated Prefer `src/types/backend.ts` (canonical OpenAPI DTOs) for any
- * new backend integration. This file stays for the UI-only fallback pages
- * until `src/lib/api/*` is migrated to the real paths.
+ * Prefer `src/types/backend.ts` for DTOs that directly mirror the OpenAPI
+ * contract. Keep endpoint-specific UI response types here where the API shape
+ * differs from those DTOs.
  */
 
 /** Editable cells may hold a string (what an operator types) or a number. */
@@ -139,14 +137,14 @@ export interface PageParams {
 export interface ByField {
   field: string;
   emptyFields: number;
-  filledFields: number
+  filledFields: number;
 }
 
 export interface ASCGFields {
   totalfields: number;
   emptyFields: number;
   filledFields: number;
-  byField: ByField[]
+  byField: ByField[];
 }
 
 /** Overview page: headline totals + field completeness gauges. */
@@ -154,7 +152,7 @@ export interface OverviewPayload {
   students: number;
   participation: number;
   schools: number;
-  ascgProfileFieldCompletion: ASCGFields
+  ascgProfileFieldCompletion: ASCGFields;
 }
 
 
@@ -164,7 +162,7 @@ export interface YearlyStat {
   newStudents: number;
   returningStudents: number;
   unclassifiedStudents: number;
-};
+}
 
 export interface ProgramStat {
   uniqueStudents: number;
@@ -174,17 +172,17 @@ export interface ProgramStat {
   id: string;
   program: string;
   description: string;
-};
+}
 
 /** Reach page: enrolment split by year joined. */
 export interface ReachPayload {
   yearly: {
-    yearlyStats: YearlyStat[],
+    yearlyStats: YearlyStat[];
     totals: {
       uniqueStudents: number;
       returningStudents: number;
       totalParticipations: number;
-    }
+    };
   };
   programs: ProgramStat[];
 }
@@ -244,12 +242,10 @@ export type NewCbcOutcome = Partial<Omit<CbcOutcome, 'id'>>;
 /* ── Student register ──────────────────────────────────────────────── */
 
 export interface RegisterFilters extends PageParams {
-
   name?: string;
   firstName?: string;
   lastName?: string;
   limit?: number;
-  page_size?: number;
   school?: string;
   match?: MatchStatus;
   missing_consent?: boolean;
@@ -348,11 +344,8 @@ export interface RegisterCellPatch {
   value: string | null;
 }
 
-export interface RegisterEditInput {
-  uid: string;
-  field: string;
-  value: string | null;
-}
+/** @deprecated Use RegisterCellPatch; the shapes are identical. */
+export type RegisterEditInput = RegisterCellPatch;
 
 /* ── Data quality ──────────────────────────────────────────────────── */
 
@@ -552,16 +545,13 @@ export interface AscgAcademicResponse {
 
   },
   "gpaTrend": Omit<GPA, "id" | "year">[],
-  "movementBySubject": [],
+  /** Shape is not documented by the current API contract. */
+  movementBySubject: unknown[];
   "performanceByTerm": Omit<Performance, "id" | "year">[],
   schoolStats: SchoolStat[]
 }
 
-export enum Cohort {
-  ONE = 'one',
-  TWO = 'two',
-  WEEKEND = 'weekend'
-}
+export type Cohort = 'one' | 'two' | 'weekend';
 
 
 export interface CbcResponse {
@@ -572,12 +562,12 @@ export interface CbcResponse {
   cohortsBreakdown?: { cohort: Cohort; studentCount: number }[];
 }
 
-type campType = 'ssc' | 'dsc'
+export type CampType = 'ssc' | 'dsc';
 
 export interface Metric {
   id: number;
   year: number;
-  type: campType;
+  type: CampType;
   metricName: string;
   category: "Core" | "Camp-specific";
   baselineScore: string;
