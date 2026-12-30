@@ -1,4 +1,4 @@
-export type Role = 'admin' | 'staff' | 'board';
+export type Role = 'admin' | 'owner' | 'user_admin' | 'impact_editor' | 'key_staff' | 'staff' | 'board';
 
 export type PageId =
   | 'overview'
@@ -33,12 +33,20 @@ export interface PageDef {
       it for real, this only decides what the interface offers. ─────── */
 export const ACCESS: Record<Role, PageId[]> = {
   admin: ['overview', 'reach', 'ascg', 'cbc', 'sc', 'register', 'filters', 'cbc-participation', 'sc-participation', 'quality', 'board', 'proposed'],
-  staff: ['overview', 'reach', 'ascg', 'cbc', 'sc','register', 'filters', 'cbc-participation', 'sc-participation',  'board'],
+  owner: ['overview', 'reach', 'ascg', 'cbc', 'sc', 'board'],
+  user_admin: ['overview', 'reach', 'ascg', 'cbc', 'sc', 'register', 'filters', 'cbc-participation', 'sc-participation', 'board'],
+  impact_editor: ['overview', 'reach', 'ascg', 'cbc', 'sc', 'board'],
+  key_staff: ['overview', 'reach', 'ascg', 'cbc', 'sc', 'register', 'filters', 'cbc-participation', 'sc-participation', 'board'],
+  staff: ['overview', 'reach', 'ascg', 'cbc', 'sc', 'register', 'filters', 'cbc-participation', 'sc-participation', 'board'],
   board: ['board'],
 };
 
 export const ROLES: RoleDef[] = [
-  { id: 'admin', label: 'Key staff', footer: 'key staff' },
+  { id: 'admin', label: 'Technical admin', footer: 'technical admin' },
+  { id: 'owner', label: 'Owner', footer: 'owner' },
+  { id: 'user_admin', label: 'User administrator', footer: 'user administrator' },
+  { id: 'impact_editor', label: 'Impact data editor', footer: 'impact data editor' },
+  { id: 'key_staff', label: 'Key staff', footer: 'key staff' },
   { id: 'staff', label: 'Programme staff', footer: 'programme staff' },
   { id: 'board', label: 'Board', footer: 'Board member' },
 ];
@@ -61,7 +69,7 @@ export const PAGES: PageDef[] = [
 export const DEFAULT_ROLE: Role = 'admin';
 
 export function isRole(value: unknown): value is Role {
-  return value === 'admin' || value === 'staff' || value === 'board';
+  return value === 'admin' || value === 'owner' || value === 'user_admin' || value === 'impact_editor' || value === 'key_staff' || value === 'staff' || value === 'board';
 }
 
 export function isPage(value: unknown): value is PageId {

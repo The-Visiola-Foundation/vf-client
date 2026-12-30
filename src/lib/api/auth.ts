@@ -49,7 +49,11 @@ function delay(ms: number) {
 
 /** Demo directory used only while there is no backend. */
 const DEMO_USERS: Record<Role, { email: string; name: string }> = {
-  admin: { email: 'key.staff@visiola.local', name: 'Key staff (demo)' },
+  admin: { email: 'technical.admin@visiola.local', name: 'Technical admin (demo)' },
+  owner: { email: 'owner@visiola.local', name: 'Owner (demo)' },
+  user_admin: { email: 'security.admin@visiola.local', name: 'User administrator (demo)' },
+  impact_editor: { email: 'impact.editor@visiola.local', name: 'Impact data editor (demo)' },
+  key_staff: { email: 'key.staff@visiola.local', name: 'Key staff (demo)' },
   staff: { email: 'programme.staff@visiola.local', name: 'Programme staff (demo)' },
   board: { email: 'board@visiola.local', name: 'Board member (demo)' },
 };
@@ -65,17 +69,13 @@ export function demoEmailFor(role: Role): string {
 
 export function normalizeRole(value: unknown): Role {
   const raw = String(value ?? '').trim().toLowerCase();
-
-  if (raw === 'admin' || raw === 'key_staff' || (raw.includes('key') && raw.includes('staff'))) {
-    return 'admin';
-  }
-  if (raw === 'staff' || raw === 'programme_staff' || raw.includes('programme') || raw.includes('staff')) {
-    return 'staff';
-  }
-  if (raw === 'board' || raw.includes('board')) {
-    return 'board';
-  }
-
+  if (raw === 'admin') return 'admin';
+  if (raw === 'owner') return 'owner';
+  if (raw === 'user_admin') return 'user_admin';
+  if (raw === 'impact_editor') return 'impact_editor';
+  if (raw === 'key_staff') return 'key_staff';
+  if (raw === 'board') return 'board';
+  if (raw === 'programme_staff' || raw === 'staff') return 'staff';
   return 'staff';
 }
 
