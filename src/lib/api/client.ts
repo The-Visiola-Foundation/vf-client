@@ -253,6 +253,21 @@ export interface RequestOptions extends Omit<RequestInit, 'body'> {
 }
 
 /**
+ * Auth-flow endpoints use short-lived pending tokens and signal invalid codes
+ * or expired pending tokens with 401. Those 401s must not trigger the access
+ * token refresh/logout path.
+ */
+function isAuthFlowPath(path: string): boolean {
+  return (
+    path.startsWith('/auth/login') ||
+    path.startsWith('/auth/refresh') ||
+    path.startsWith('/auth/logout') ||
+    path.startsWith('/auth/change-password') ||
+    path.startsWith('/auth/2fa/')
+  );
+}
+
+/**
  * Core dispatch function. Attaches auth header, handles refresh on 401 via mutex,
  * normalizes NestJS response envelopes, and parses errors.
  */
@@ -297,14 +312,10 @@ async function executeRequest<T>(
     );
   }
 
-  // Handle 401 Unauthorized
-  if (
-    res.status === 401 &&
-    !isRetry &&
-    !path.startsWith('/auth/login') &&
-    !path.startsWith('/auth/refresh') &&
-    !path.startsWith('/auth/logout')
-  ) {
+  const isAuthFlow = isAuthFlowPath(path);
+
+  // Handle 401 Unauthorized on regular API calls with a token refresh retry.
+  if (res.status === 401 && !isRetry && !isAuthFlow) {
     const nextToken = await refreshAccessToken();
     if (nextToken) {
       return executeRequest<T>(path, options, true);
@@ -312,7 +323,7 @@ async function executeRequest<T>(
     throw new ApiError('Your session has expired. Please sign in again.', 401);
   }
 
-  if (res.status === 401) {
+  if (res.status === 401 && !isAuthFlow) {
     clearAuthTokens();
     notifyUnauthorized();
     throw new ApiError('Your session has expired. Please sign in again.', 401);

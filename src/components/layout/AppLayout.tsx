@@ -363,10 +363,20 @@ export function AppLayout() {
     logout.mutate(undefined, { onSettled: () => navigate('/login', { replace: true }) });
   }
 
+  function onPasswordChanged() {
+    clearAcceptedAccessNotice();
+    navigate('/login', { replace: true });
+  }
+
   if (studentId) {
     return (
       <div className='max-w-360 mx-auto'>
-        <TopBar user={user} signingOut={logout.isPending} onSignOut={onSignOut} />
+        <TopBar
+          user={user}
+          signingOut={logout.isPending}
+          onSignOut={onSignOut}
+          onPasswordChanged={onPasswordChanged}
+        />
         <div className="flex min-h-[calc(100vh-64px)] items-start max-[820px]:flex-col">
           <Rail role={role} />
           <main className="min-w-0 max-w-full flex-1 px-[30px] pb-[70px] pt-[26px] max-[820px]:px-3.5 max-[820px]:pb-[60px] max-[820px]:pt-[18px]">
@@ -386,7 +396,12 @@ export function AppLayout() {
 
   return (
     <div className='max-w-360 mx-auto'>
-      <TopBar user={user} signingOut={logout.isPending} onSignOut={onSignOut} />
+      <TopBar
+        user={user}
+        signingOut={logout.isPending}
+        onSignOut={onSignOut}
+        onPasswordChanged={onPasswordChanged}
+      />
       <div className="flex min-h-[calc(100vh-64px)] items-start max-[820px]:flex-col">
         <Rail role={role} />
         <main className="min-w-0 max-w-full flex-1 px-[30px] pb-[70px] pt-[26px] max-[820px]:px-3.5 max-[820px]:pb-[60px] max-[820px]:pt-[18px]">

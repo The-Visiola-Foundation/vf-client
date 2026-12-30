@@ -33,7 +33,7 @@ export interface PageDef {
       it for real, this only decides what the interface offers. ─────── */
 export const ACCESS: Record<Role, PageId[]> = {
   admin: ['overview', 'reach', 'ascg', 'cbc', 'sc', 'register', 'filters', 'cbc-participation', 'sc-participation', 'quality', 'board', 'proposed'],
-  staff: ['overview', 'reach', 'ascg', 'cbc', 'sc', 'cbc-participation', 'sc-participation', 'quality', 'proposed'],
+  staff: ['overview', 'reach', 'ascg', 'cbc', 'sc','register', 'filters', 'cbc-participation', 'sc-participation',  'board'],
   board: ['board'],
 };
 
