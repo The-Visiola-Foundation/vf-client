@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import type { School, Student, Track } from '../types/mis';
+import type { School, Student, StudentSubjectGrade, Track } from '../types/mis';
 import {
   useDeleteStudent,
   useDeleteStudentSection,
@@ -9,7 +9,10 @@ import {
   useSchools,
   useTracks,
   useUpdateStudent,
+  useSaveStudentGrade,
+  useDeleteStudentGrade,
 } from '../queries/useRegister';
+import { useSession } from '../queries/useSession';
 import type {
   AscgParticipationPayload,
   AscgProfilePayload,
@@ -69,6 +72,24 @@ interface FormField {
 
 const inputClass =
   'w-full rounded-[6px] border border-line-2 bg-card px-3 py-2 text-[13px] text-ink outline-none focus:border-vf-blue';
+
+function normalizeSubjects(raw: unknown): string[] {
+  let value = raw;
+  for (let i = 0; i < 3; i++) {
+    if (value && typeof value === 'object' && !Array.isArray(value)) {
+      const obj = value as Record<string, unknown>;
+      if ('json' in obj) value = obj.json;
+      else if ('data' in obj) value = obj.data;
+      else break;
+    }
+  }
+  if (Array.isArray(value) && Array.isArray(value[0])) value = value[0];
+  return Array.isArray(value)
+    ? [...new Set(value.map((subject) => typeof subject === 'string' ? subject :
+      subject && typeof subject === 'object' && typeof (subject as { subject?: unknown }).subject === 'string'
+        ? (subject as { subject: string }).subject : '').filter(Boolean))].sort()
+    : [];
+}
 
 // ---- helpers ----------------------------------------------------------------
 
@@ -1107,6 +1128,7 @@ export function StudentPage({ studentId: explicitId }: { studentId?: string }) {
   const navigate = useNavigate();
   const location = useLocation();
   const queryClient = useQueryClient();
+  const session = useSession();
   const id = explicitId ?? pathId ?? '';
 
   // Remember where the user came from so the Back button returns
@@ -1123,11 +1145,17 @@ export function StudentPage({ studentId: explicitId }: { studentId?: string }) {
   // Must stay above the early returns below (hooks cannot be called conditionally).
   const schoolOptions = useMemo(() => normalizeSchools(schools.data), [schools.data]);
   const trackOptions = useMemo(() => normalizeTracks(tracks.data), [tracks.data]);
+  const subjectQuery = useQuery(queryOptionFactories.subjects());
+  const subjectsList = useMemo(() => normalizeSubjects(subjectQuery.data), [subjectQuery.data]);
+  const canManageGrades = session.data?.role !== 'user_admin' && session.data?.role !== undefined;
 
   const [editor, setEditor] = useState<{
     type: EditorType;
     record?: ParticipationRecord;
   } | null>(null);
+  const [gradeEditor, setGradeEditor] = useState<StudentSubjectGrade | null | undefined>(undefined);
+  const [gradeError, setGradeError] = useState<string | null>(null);
+  const [gradeForm, setGradeForm] = useState({ year: '', subject: '', term: '', grade: '' });
 
   const query = useQuery({
     ...queryOptionFactories.student(id),
@@ -1136,6 +1164,8 @@ export function StudentPage({ studentId: explicitId }: { studentId?: string }) {
 
   const deleteStudent = useDeleteStudent();
   const deleteSection = useDeleteStudentSection();
+  const saveGrade = useSaveStudentGrade();
+  const deleteGrade = useDeleteStudentGrade();
   const [deleteRequest, setDeleteRequest] = useState<DeleteRequest | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
@@ -1314,6 +1344,40 @@ export function StudentPage({ studentId: explicitId }: { studentId?: string }) {
       queryClient.invalidateQueries({
         queryKey: queryOptionFactories.student(id).queryKey,
       });
+    }
+  }
+
+  function openGradeEditor(record?: StudentSubjectGrade) {
+    setGradeError(null);
+    setGradeForm(record
+      ? { year: String(record.year), subject: record.subject, term: String(record.term), grade: record.grade }
+      : { year: '', subject: '', term: '', grade: '' });
+    setGradeEditor(record ?? null);
+  }
+
+  async function submitGrade(event: FormEvent) {
+    event.preventDefault();
+    setGradeError(null);
+    const year = Number(gradeForm.year);
+    const term = Number(gradeForm.term);
+    if (!Number.isInteger(year) || year < 1 || !gradeForm.subject || ![1, 2, 3].includes(term) || !'ABCDEF'.includes(gradeForm.grade)) {
+      setGradeError('Enter an academic year, subject, term and grade.');
+      return;
+    }
+    const duplicate = (student.grades ?? []).some((grade) => grade.id !== gradeEditor?.id && grade.year === year && grade.subject === gradeForm.subject && grade.term === term);
+    if (duplicate) {
+      setGradeError('A grade already exists for this student, subject, year and term.');
+      return;
+    }
+    try {
+      await saveGrade.mutateAsync({
+        studentId: student.id,
+        id: gradeEditor?.id,
+        payload: { studentId: student.id, year, subject: gradeForm.subject, term, grade: gradeForm.grade as 'A' | 'B' | 'C' | 'D' | 'E' | 'F' },
+      });
+      setGradeEditor(undefined);
+    } catch (err) {
+      setGradeError(err instanceof Error && err.message ? err.message : 'The grade could not be saved. Try again.');
     }
   }
 
@@ -1529,6 +1593,34 @@ export function StudentPage({ studentId: explicitId }: { studentId?: string }) {
           )}
         </Card>
 
+        <Card>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <Heading>Subject grades</Heading>
+              <p className="mt-1 text-[11px] text-muted">Academic results recorded by subject, year and term.</p>
+            </div>
+            {canManageGrades && <SectionAction label="Add grade" onClick={() => openGradeEditor()} />}
+          </div>
+          {subjectQuery.isLoading ? (
+            <p className="py-4 text-[12px] text-muted">Loading subjects…</p>
+          ) : subjectQuery.isError ? (
+            <Notice variant="err" title="Subjects unavailable"><p>{subjectQuery.error instanceof Error ? subjectQuery.error.message : 'The subject list could not be loaded.'}</p></Notice>
+          ) : null}
+          {(student.grades ?? []).length ? (
+            <TableWrap>
+              <Table>
+                <thead><tr><Th>Academic year</Th><Th>Term</Th><Th>Subject</Th><Th>Grade</Th>{canManageGrades && <Th>Actions</Th>}</tr></thead>
+                <tbody>{[...(student.grades ?? [])].sort((a, b) => b.year - a.year || a.term - b.term || a.subject.localeCompare(b.subject)).map((grade) => (
+                  <Tr key={grade.id}><Td>{grade.year}</Td><Td>Term {grade.term}</Td><Td>{grade.subject}</Td><Td className="font-semibold">{grade.grade}</Td>
+                    {canManageGrades && <Td><div className="flex gap-3"><button type="button" className="text-[12px] font-semibold text-vf-blue hover:underline" onClick={() => openGradeEditor(grade)}>Edit</button><button type="button" className="text-[12px] font-semibold text-vf-red hover:underline" disabled={deleteGrade.isPending} onClick={async () => { if (!window.confirm(`Delete the ${grade.year} Term ${grade.term} ${grade.subject} grade?`)) return; try { await deleteGrade.mutateAsync({ studentId: student.id, id: grade.id }); } catch (err) { setGradeError(err instanceof Error && err.message ? err.message : 'The grade could not be deleted.'); } }}>Delete</button></div></Td>}
+                  </Tr>
+                ))}</tbody>
+              </Table>
+            </TableWrap>
+          ) : <p className="rounded-[7px] border border-dashed border-line p-4 text-[12px] text-muted">No subject grades recorded.</p>}
+          {gradeError && gradeEditor === undefined && <div className="mt-3"><Notice variant="err" title="Grade change failed"><p>{gradeError}</p></Notice></div>}
+        </Card>
+
         {/* Enrolment history */}
         <Card>
           <div className="mb-4">
@@ -1656,6 +1748,23 @@ export function StudentPage({ studentId: explicitId }: { studentId?: string }) {
           tracks={trackOptions}
           onClose={closeEditor}
         />
+      )}
+
+      {gradeEditor !== undefined && (
+        <ModalShell title={`${gradeEditor ? 'Edit' : 'Add'} subject grade`} onClose={() => { if (!saveGrade.isPending) { setGradeEditor(undefined); setGradeError(null); } }}>
+          <form onSubmit={submitGrade}>
+            <div className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2">
+              <label className="text-[12px] font-semibold text-ink">Academic year<input required type="number" min="1" step="1" value={gradeForm.year} onChange={(e) => setGradeForm({ ...gradeForm, year: e.target.value })} className={inputClass} /></label>
+              <label className="text-[12px] font-semibold text-ink">Subject<select required value={gradeForm.subject} onChange={(e) => setGradeForm({ ...gradeForm, subject: e.target.value })} className={inputClass}><option value="">Select a subject</option>{subjectsList.map((subject) => <option key={subject} value={subject}>{subject}</option>)}</select></label>
+              <label className="text-[12px] font-semibold text-ink">Term<select required value={gradeForm.term} onChange={(e) => setGradeForm({ ...gradeForm, term: e.target.value })} className={inputClass}><option value="">Select a term</option>{[1, 2, 3].map((term) => <option key={term} value={term}>Term {term}</option>)}</select></label>
+              <label className="text-[12px] font-semibold text-ink">Grade<select required value={gradeForm.grade} onChange={(e) => setGradeForm({ ...gradeForm, grade: e.target.value })} className={inputClass}><option value="">Select a grade</option>{'ABCDEF'.split('').map((grade) => <option key={grade} value={grade}>{grade}</option>)}</select></label>
+              {subjectQuery.isError && <div className="sm:col-span-2"><Notice variant="err" title="Subjects unavailable"><p>Reload the page to retry loading the subject catalog.</p></Notice></div>}
+              {!subjectQuery.isError && !subjectQuery.isLoading && subjectsList.length === 0 && <div className="sm:col-span-2"><Notice variant="warn" title="No subjects available"><p>The subject catalog is empty, so a grade cannot be added.</p></Notice></div>}
+              {gradeError && <div className="sm:col-span-2"><Notice variant="err" title="Grade not saved"><p>{gradeError}</p></Notice></div>}
+            </div>
+            <ModalFooter onCancel={() => { setGradeEditor(undefined); setGradeError(null); }} saving={saveGrade.isPending} submitLabel={gradeEditor ? 'Save changes' : 'Add grade'} />
+          </form>
+        </ModalShell>
       )}
 
       {deleteRequest && (

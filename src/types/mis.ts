@@ -608,6 +608,15 @@ export interface Student {
   ascgParticipation: ASCGParticipation[];
   cbcParticipation: CBCParticipation[];
   scParticipation: SCParticipation[];
+  grades?: StudentSubjectGrade[];
+}
+
+export interface StudentSubjectGrade {
+  id: string | number;
+  year: number;
+  subject: string;
+  term: number;
+  grade: string;
 }
 
 export interface ASCGProfile {

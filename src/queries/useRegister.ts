@@ -26,9 +26,14 @@ import {
   deleteStudentSection,
   deleteStudent,
   saveStudentSection,
+  createStudentGrade,
+  updateStudentGrade,
+  deleteStudentGrade,
   updateStudent,
   type StudentSectionSaveInput,
   type UpdateStudentPayload,
+  type StudentGradePayload,
+  type StudentGradePatch,
 } from '../lib/api';
 import { queryKeys } from './keys';
 import { queryOptionFactories } from './options';
@@ -322,6 +327,25 @@ export function useDeleteStudentSection() {
         qc.invalidateQueries({ queryKey: queryKeys.dashboard }),
       ]);
     },
+  });
+}
+
+export function useSaveStudentGrade() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { id?: string | number; payload: StudentGradePayload | StudentGradePatch; studentId: string }) =>
+      input.id === undefined
+        ? createStudentGrade(input.payload as StudentGradePayload)
+        : updateStudentGrade(input.id, input.payload as StudentGradePatch),
+    onSuccess: (_data, input) => qc.invalidateQueries({ queryKey: queryKeys.student(input.studentId) }),
+  });
+}
+
+export function useDeleteStudentGrade() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { studentId: string; id: string | number }) => deleteStudentGrade(input.id),
+    onSuccess: (_data, input) => qc.invalidateQueries({ queryKey: queryKeys.student(input.studentId) }),
   });
 }
 

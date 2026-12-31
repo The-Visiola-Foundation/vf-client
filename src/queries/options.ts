@@ -20,6 +20,7 @@ import {
   fetchSscImpact,
   fetchSscYearRollup,
   fetchStudent,
+  fetchSubjects,
   fetchTracks,
   getCbcOutcomeStats,
 } from '../lib/api';
@@ -104,6 +105,13 @@ export const queryOptionFactories = {
       queryKey: queryKeys.student(id),
       queryFn: ({ signal }) => fetchStudent(id, signal),
       enabled: Boolean(id),
+    }),
+
+  subjects: () =>
+    queryOptions({
+      queryKey: queryKeys.subjects,
+      queryFn: ({ signal }) => fetchSubjects(signal),
+      staleTime: Infinity,
     }),
 
   boardSummary: () =>
