@@ -104,6 +104,10 @@ function gradeSubjectName(grade: StudentSubjectGrade): string | undefined {
   return undefined;
 }
 
+function gradeSubjectIdFor(grade: StudentSubjectGrade, subjects: SubjectOption[]): string | undefined {
+  return gradeSubjectId(grade) ?? subjects.find((subject) => subject.name === gradeSubjectName(grade))?.id;
+}
+
 function gradeSubjectLabel(grade: StudentSubjectGrade, subjects: SubjectOption[]): string {
   return (
     gradeSubjectName(grade) ??
@@ -177,6 +181,72 @@ function formatTerm(term: number | string): string {
     return `Term ${value.replace(/^Term\s+/i, '')}`;
   }
   return value || 'Term not specified';
+}
+
+const TERM_ORDER = ['Term 1', 'Term 2', 'Term 3'];
+
+interface GradeMatrixCell {
+  grade: StudentSubjectGrade;
+  subject: string;
+}
+
+interface GradeMatrixRow {
+  key: string;
+  label: string;
+  cells: Record<string, GradeMatrixCell>;
+}
+
+interface GradeMatrix {
+  year: number;
+  terms: string[];
+  rows: GradeMatrixRow[];
+}
+
+/** Groups grades into one subject × term matrix per academic year. */
+function buildGradeMatrices(grades: StudentSubjectGrade[], subjects: SubjectOption[]): GradeMatrix[] {
+  const rowsByYear = new Map<number, Map<string, GradeMatrixRow>>();
+  const termsByYear = new Map<number, Set<string>>();
+
+  for (const grade of grades) {
+    const year = grade.academicYear ?? grade.year ?? 0;
+    const term = formatTerm(grade.term);
+    const label = gradeSubjectLabel(grade, subjects);
+    const key = (gradeSubjectIdFor(grade, subjects) ?? label).toLowerCase();
+
+    let rows = rowsByYear.get(year);
+    if (!rows) {
+      rows = new Map();
+      rowsByYear.set(year, rows);
+    }
+    let row = rows.get(key);
+    if (!row) {
+      row = { key, label, cells: {} };
+      rows.set(key, row);
+    }
+    row.cells[term] = { grade, subject: label };
+
+    let terms = termsByYear.get(year);
+    if (!terms) {
+      terms = new Set();
+      termsByYear.set(year, terms);
+    }
+    terms.add(term);
+  }
+
+  const termRank = (term: string) => {
+    const index = TERM_ORDER.indexOf(term);
+    return index === -1 ? TERM_ORDER.length : index;
+  };
+
+  return [...rowsByYear.entries()]
+    .map(([year, rows]) => ({
+      year,
+      terms: [...(termsByYear.get(year) ?? [])].sort(
+        (a, b) => termRank(a) - termRank(b) || a.localeCompare(b),
+      ),
+      rows: [...rows.values()].sort((a, b) => a.label.localeCompare(b.label)),
+    }))
+    .sort((a, b) => b.year - a.year);
 }
 
 // "one" -> "Cohort One"
@@ -1335,23 +1405,7 @@ export function StudentPage({ studentId: explicitId }: { studentId?: string }) {
   const hasAge = calculatedAge !== null && calculatedAge !== undefined;
 
   const participations = extractParticipations(student);
-  const groupedGrades = Object.values((student.grades ?? []).reduce<Record<string, { year: number; term: string; grades: StudentSubjectGrade[] }>>((groups, grade) => {
-    const year = grade.academicYear ?? grade.year ?? 0;
-    const term = formatTerm(grade.term);
-    const key = `${year}-${term}`;
-    groups[key] ??= { year, term, grades: [] };
-    groups[key].grades.push(grade);
-    return groups;
-  }, {}))
-    .map((group) => ({
-      ...group,
-      grades: [...group.grades].sort(
-        (a, b) =>
-          gradeSubjectLabel(a, subjectsList).localeCompare(gradeSubjectLabel(b, subjectsList)) ||
-          a.grade.localeCompare(b.grade),
-      ),
-    }))
-    .sort((a, b) => b.year - a.year || a.term.localeCompare(b.term));
+  const gradeMatrices = buildGradeMatrices(student.grades ?? [], subjectsList);
   const programmes = [
     ...new Set(participations.map((p) => (p.program === 'SC' ? 'STEM Camps' : p.program))),
   ];
@@ -1440,16 +1494,12 @@ export function StudentPage({ studentId: explicitId }: { studentId?: string }) {
     }
   }
 
-  function gradeSubjectIdFor(grade: StudentSubjectGrade): string | undefined {
-    return gradeSubjectId(grade) ?? subjectsList.find((subject) => subject.name === gradeSubjectName(grade))?.id;
-  }
-
   function existingGradeFor(year: number, term: string, subjectId: string): StudentSubjectGrade | undefined {
     return (student.grades ?? []).find(
       (grade) =>
         (grade.academicYear ?? grade.year) === year &&
         formatTerm(grade.term) === term &&
-        gradeSubjectIdFor(grade) === subjectId,
+        gradeSubjectIdFor(grade, subjectsList) === subjectId,
     );
   }
 
@@ -1459,7 +1509,7 @@ export function StudentPage({ studentId: explicitId }: { studentId?: string }) {
     return Object.fromEntries((student.grades ?? [])
       .filter((grade) => (grade.academicYear ?? grade.year) === selectedYear && formatTerm(grade.term) === term)
       .map((grade) => {
-        const subjectId = gradeSubjectIdFor(grade);
+        const subjectId = gradeSubjectIdFor(grade, subjectsList);
         return subjectId ? [subjectId, grade.grade] : ['', ''];
       })
       .filter(([subjectId]) => Boolean(subjectId)));
@@ -1484,16 +1534,14 @@ export function StudentPage({ studentId: explicitId }: { studentId?: string }) {
 
   const pendingGradeChanges = gradeBatchOpen ? gradeChanges(gradeForm).length : 0;
 
-  function openGradeBatch() {
+  function openGradeBatch(target?: { year: number; term: string }) {
     if (!canEditGrades) return;
     setGradeError(null);
     setGradeResults({});
-    setGradeForm({
-      year: String(groupedGrades[0]?.year ?? new Date().getFullYear()),
-      term: '',
-      values: {},
-      baseline: {},
-    });
+    const year = String(target?.year ?? gradeMatrices[0]?.year ?? new Date().getFullYear());
+    const term = target?.term ?? '';
+    const baseline = gradesForTerm(year, term);
+    setGradeForm({ year, term, values: { ...baseline }, baseline });
     setGradeBatchOpen(true);
   }
 
@@ -1806,7 +1854,7 @@ export function StudentPage({ studentId: explicitId }: { studentId?: string }) {
             {canManageGrades && (
               <SectionAction
                 label="Add or edit term grades"
-                onClick={openGradeBatch}
+                onClick={() => openGradeBatch()}
                 disabled={!canEditGrades}
                 title={
                   subjectQuery.isError
@@ -1823,37 +1871,79 @@ export function StudentPage({ studentId: explicitId }: { studentId?: string }) {
           ) : subjectQuery.isError ? (
             <Notice variant="err" title="Subjects unavailable"><p>{subjectQuery.error instanceof Error ? subjectQuery.error.message : 'The subject list could not be loaded.'}</p></Notice>
           ) : null}
-          {groupedGrades.length ? (
-            <TableWrap>
-              <Table>
-                <thead><tr><Th>Academic year</Th><Th>Term</Th><Th>Subject grades</Th></tr></thead>
-                <tbody>{groupedGrades.map((group) => (
-                  <Tr key={`${group.year}-${group.term}`}>
-                    <Td className="font-mono text-[12px]">{group.year}</Td>
-                    <Td>{group.term}</Td>
-                    <Td><div className="flex flex-wrap gap-2">{group.grades.map((grade) => {
-                      const subject = gradeSubjectLabel(grade, subjectsList);
-                      return <span key={grade.id} className="inline-flex items-center gap-2 rounded-md border border-line bg-paper px-2 py-1 text-[12px]">
-                        <span>{subject}: <strong>{grade.grade}</strong></span>
-                        {canManageGrades && <button
-                          type="button"
-                          aria-label={`Delete ${group.year} ${group.term} ${subject} grade`}
-                          className="text-[11px] font-semibold text-muted hover:text-vf-red hover:underline"
-                          onClick={() =>
-                            openDelete({
-                              kind: 'grade',
-                              title: 'Delete subject grade?',
-                              description: `This will permanently delete the ${group.year} ${group.term} ${subject} grade.`,
-                              recordId: grade.id,
-                            })
-                          }
-                        >Delete</button>}
-                      </span>;
-                    })}</div></Td>
-                  </Tr>
-                ))}</tbody>
-              </Table>
-            </TableWrap>
+          {gradeMatrices.length ? (
+            <div className="space-y-5">
+              {gradeMatrices.map((matrix) => (
+                <div key={matrix.year}>
+                  <h3 className="mb-2 text-[13px] font-semibold text-ink">
+                    Academic year {matrix.year}
+                  </h3>
+                  <TableWrap>
+                    <Table>
+                      <thead>
+                        <tr>
+                          <Th scope="col">Subject</Th>
+                          {matrix.terms.map((term) => (
+                            <Th key={term} scope="col">
+                              <div className="flex items-center justify-between gap-3">
+                                <span>{term}</span>
+                                {canEditGrades && (
+                                  <button
+                                    type="button"
+                                    aria-label={`Edit grades for ${matrix.year} ${term}`}
+                                    className="text-[10px] font-semibold normal-case tracking-normal text-vf-blue hover:underline"
+                                    onClick={() => openGradeBatch({ year: matrix.year, term })}
+                                  >
+                                    Edit
+                                  </button>
+                                )}
+                              </div>
+                            </Th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {matrix.rows.map((row) => (
+                          <Tr key={row.key}>
+                            <Td className="font-medium text-ink">{row.label}</Td>
+                            {matrix.terms.map((term) => {
+                              const cell = row.cells[term];
+                              if (!cell) {
+                                return <Td key={term}><Blank /></Td>;
+                              }
+                              return (
+                                <Td key={term}>
+                                  <div className="inline-flex items-center gap-2">
+                                    <strong className="text-[13px] text-ink">{cell.grade.grade}</strong>
+                                    {canManageGrades && (
+                                      <button
+                                        type="button"
+                                        aria-label={`Delete ${matrix.year} ${term} ${row.label} grade`}
+                                        className="text-[11px] font-semibold text-muted hover:text-vf-red hover:underline"
+                                        onClick={() =>
+                                          openDelete({
+                                            kind: 'grade',
+                                            title: 'Delete subject grade?',
+                                            description: `This will permanently delete the ${matrix.year} ${term} ${row.label} grade.`,
+                                            recordId: cell.grade.id,
+                                          })
+                                        }
+                                      >
+                                        Delete
+                                      </button>
+                                    )}
+                                  </div>
+                                </Td>
+                              );
+                            })}
+                          </Tr>
+                        ))}
+                      </tbody>
+                    </Table>
+                  </TableWrap>
+                </div>
+              ))}
+            </div>
           ) : <p className="rounded-[7px] border border-dashed border-line p-4 text-[12px] text-muted">No subject grades recorded.</p>}
           {gradeError && !gradeBatchOpen && <div className="mt-3"><Notice variant="err" title="Grade change failed"><p>{gradeError}</p></Notice></div>}
         </Card>
