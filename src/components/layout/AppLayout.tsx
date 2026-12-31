@@ -138,8 +138,9 @@ function BoardRoute({ roleLabelText }: { roleLabelText: string }) {
   );
 }
 
-export const ASCG_YEARS = [2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026];
-export const SC_YEARS = [2017, ...ASCG_YEARS]
+export const ASCG_YEARS = [2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026];
+export const SC_YEARS = [2015, 2016, ...ASCG_YEARS]
+export const CBC_YEARS = [2016, ...ASCG_YEARS];
 
 function AscgRoute({ roleLabelText }: { roleLabelText: string }) {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -206,7 +207,7 @@ function CbcRoute({ roleLabelText }: { roleLabelText: string }) {
             className="bg-paper border border-black/10 rounded-md px-2 py-1 font-mono text-sm"
           >
             <option value={0}>All years</option>
-            {ASCG_YEARS.map((y) => (
+            {CBC_YEARS.map((y) => (
               <option key={y} value={y}>{y}</option>
             ))}
           </select>

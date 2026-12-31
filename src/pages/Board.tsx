@@ -81,7 +81,7 @@ export function Board({ data }: { data: BoardData }) {
   const { ASCG, CBC, SC, consent, studentCountByYear } = data;
   const schools = ASCG?.schools;
   const since = 2017;
-
+[2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]
   // ---- ASCG academic outcome (latest cohort) -------------------------------
   const academic = [...(ASCG?.academics ?? [])].sort((a, b) => b.year - a.year)[0];
   const studentsAnalysed = academic

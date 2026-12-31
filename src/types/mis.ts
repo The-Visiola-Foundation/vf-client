@@ -91,6 +91,7 @@ export interface RosterRow {
   school?: string | null;
   country?: string | null;
   parentalConsent?: boolean | null;
+  isDateOfBirthMissing?: boolean;
   [key: string]: unknown;
 }
 
@@ -255,6 +256,18 @@ export interface RegisterFilters extends PageParams {
 
 export type RegisterPage = Paged<RosterRow>;
 
+export interface ParticipationRow {
+  id: string;
+  studentId: string;
+  firstName: string;
+  lastName: string;
+  year?: number;
+  isDateOfBirthMissing?: boolean;
+  dateOfBirth?: string | null;
+  age?: number | null;
+
+}
+
 /* ── ASCG participation filter page ────────────────────────────────── */
 
 export interface AscgParticipationFilters extends PageParams {
@@ -264,15 +277,8 @@ export interface AscgParticipationFilters extends PageParams {
   limit?: number;
 }
 
-export interface AscgParticipationRow {
-  id: string;
-  studentId: string;
-  firstName: string;
-  lastName: string;
-  dateOfBirth?: string | null;
-  age?: number | null;
+export interface AscgParticipationRow extends ParticipationRow {
   school: string;
-  year: number;
   parentalConsent?: boolean | null;
 }
 
@@ -288,14 +294,8 @@ export interface CbcParticipationFilters extends PageParams {
   limit?: number;
 }
 
-export interface CbcParticipationRow {
-  id: string;
-  studentId: string;
-  firstName: string;
-  lastName: string;
-  dateOfBirth?: string | null;
+export interface CbcParticipationRow extends ParticipationRow {
   country: string;
-  year: number;
   cohort?: string | null;
   trackId?: string | null;
   trackName?: string | null;
@@ -324,15 +324,8 @@ export interface ScParticipationFilters extends PageParams {
   limit?: number;
 }
 
-export interface ScParticipationRow {
-  id: string;
-  studentId: string;
-  firstName: string;
-  lastName: string;
-  dateOfBirth?: string | null;
-  age?: number | null;
+export interface ScParticipationRow extends ParticipationRow {
   type: string | null;
-  year: number;
   parentalConsent?: boolean | null;
 }
 
@@ -426,6 +419,7 @@ export interface RegisterData {
     country: string;
     school: string | null;
     parentalConsent: boolean | null;
+    isDateOfBirthMissing: boolean;
   }[];
   total: number;
   page: number;
@@ -596,6 +590,7 @@ export interface Student {
   email: string | null;
   phone: string | null;
   dateOfBirth: string | null;
+  dateOfBirthMissing: boolean;
   address: string | null;
   country: string | null;
   yearJoined: number | null;
@@ -613,9 +608,11 @@ export interface Student {
 
 export interface StudentSubjectGrade {
   id: string | number;
-  year: number;
-  subject: string;
-  term: number;
+  year?: number;
+  academicYear?: number;
+  subject?: string | { id?: string; name?: string; subject?: string };
+  subjectId?: string;
+  term: number | string;
   grade: string;
 }
 
@@ -669,6 +666,7 @@ export interface ASCGParticipation {
   class: string;
   year: number;
   schoolName: string | null;
+  schoolCode?: string | null;
 }
 
 export interface CBCParticipation {

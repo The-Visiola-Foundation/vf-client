@@ -29,15 +29,17 @@ export interface PageDef {
   hidden?: boolean;
 }
 
+const DEFAULT: PageId[] = ['overview', 'reach', 'ascg', 'cbc', 'sc', 'register', 'filters', 'cbc-participation', 'sc-participation', 'board']
+
 /* ── Access model. Mirrors the SQL grants; the database is what enforces
       it for real, this only decides what the interface offers. ─────── */
 export const ACCESS: Record<Role, PageId[]> = {
   admin: ['overview', 'reach', 'ascg', 'cbc', 'sc', 'register', 'filters', 'cbc-participation', 'sc-participation', 'quality', 'board', 'proposed'],
-  owner: ['overview', 'reach', 'ascg', 'cbc', 'sc', 'board'],
-  user_admin: ['overview', 'reach', 'ascg', 'cbc', 'sc', 'register', 'filters', 'cbc-participation', 'sc-participation', 'board'],
-  impact_editor: ['overview', 'reach', 'ascg', 'cbc', 'sc', 'board'],
-  key_staff: ['overview', 'reach', 'ascg', 'cbc', 'sc', 'register', 'filters', 'cbc-participation', 'sc-participation', 'board'],
-  staff: ['overview', 'reach', 'ascg', 'cbc', 'sc', 'register', 'filters', 'cbc-participation', 'sc-participation', 'board'],
+  owner: ['reach', 'ascg', 'cbc', 'sc', 'board'],
+  user_admin: DEFAULT,
+  impact_editor: DEFAULT,
+  key_staff: DEFAULT,
+  staff: DEFAULT,
   board: ['board'],
 };
 

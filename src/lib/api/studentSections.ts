@@ -26,6 +26,7 @@ export interface StudentDetailsPayload {
 }
 
 export interface AscgProfilePayload {
+  examCode?: Nullable<string>;
   schoolId?: Nullable<string>;
   fatherLastName?: Nullable<string>;
   fatherFirstName?: Nullable<string>;

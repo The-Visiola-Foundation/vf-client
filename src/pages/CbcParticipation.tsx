@@ -13,6 +13,7 @@ import {
   useSchools,
   useTracks,
 } from '../queries/useRegister';
+import { CBC_YEARS } from '../components/layout/AppLayout';
 
 function normalizeSchools(raw: unknown): School[] {
   let value: unknown = raw;
@@ -235,7 +236,7 @@ export function CbcParticipation(_props: { data?: unknown }) {
             className="rounded-[7px] border border-line-2 bg-card px-2.5 py-1.75 text-[13px] text-ink"
           >
             <option value="">All years</option>
-            {[2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026].map((y) => (
+            {CBC_YEARS.map((y) => (
               <option key={y} value={String(y)}>{y}</option>
             ))}
           </select>

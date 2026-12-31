@@ -3,9 +3,9 @@ import { isBackendConfigured } from './config';
 
 export interface StudentGradePayload {
   studentId: string;
-  year: number;
-  subject: string;
-  term: number;
+  academicYear: number;
+  subjectId: string;
+  term: 'Term 1' | 'Term 2' | 'Term 3';
   grade: 'A' | 'B' | 'C' | 'D' | 'E' | 'F';
 }
 

@@ -12,6 +12,7 @@ import {
   useDeleteStudentSection,
   useSchools,
 } from '../queries/useRegister';
+import { ASCG_YEARS } from '../components/layout/AppLayout';
 
 /**
  * The /schools endpoint responds with { json: [School[], count] }. The API
@@ -210,7 +211,7 @@ export function Filters(_props: { data?: unknown }) {
             className="rounded-[7px] border border-line-2 bg-card px-2.5 py-1.75 text-[13px] text-ink"
           >
             <option value="">All years</option>
-            {[2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026].map((y) => (
+            {ASCG_YEARS.map((y) => (
               <option key={y} value={String(y)}>{y}</option>
             ))}
           </select>

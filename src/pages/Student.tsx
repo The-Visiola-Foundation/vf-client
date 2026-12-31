@@ -76,47 +76,6 @@ const inputClass =
 
 interface SubjectOption { id: string; name: string }
 
-type LetterGrade = 'A' | 'B' | 'C' | 'D' | 'E' | 'F';
-
-interface GradeFormState {
-  year: string;
-  term: string;
-  values: Record<string, string>;
-  /** Saved grades for the currently selected year/term, used to detect real changes. */
-  baseline: Record<string, string>;
-}
-
-interface GradeChange {
-  subject: SubjectOption;
-  selectedGrade: LetterGrade | null;
-  existing?: StudentSubjectGrade;
-}
-
-function gradeSubjectId(grade: StudentSubjectGrade): string | undefined {
-  if (grade.subjectId) return grade.subjectId;
-  if (grade.subject && typeof grade.subject === 'object') return grade.subject.id;
-  return undefined;
-}
-
-function gradeSubjectName(grade: StudentSubjectGrade): string | undefined {
-  if (typeof grade.subject === 'string') return grade.subject;
-  if (grade.subject && typeof grade.subject === 'object') return grade.subject.name ?? grade.subject.subject;
-  return undefined;
-}
-
-function gradeSubjectIdFor(grade: StudentSubjectGrade, subjects: SubjectOption[]): string | undefined {
-  return gradeSubjectId(grade) ?? subjects.find((subject) => subject.name === gradeSubjectName(grade))?.id;
-}
-
-function gradeSubjectLabel(grade: StudentSubjectGrade, subjects: SubjectOption[]): string {
-  return (
-    gradeSubjectName(grade) ??
-    subjects.find((option) => option.id === gradeSubjectId(grade))?.name ??
-    gradeSubjectId(grade) ??
-    '—'
-  );
-}
-
 function normalizeSubjects(raw: unknown): SubjectOption[] {
   let value = raw;
   for (let i = 0; i < 3; i++) {
@@ -172,81 +131,6 @@ function formatDate(value: string | null | undefined) {
     month: 'long',
     year: 'numeric',
   }).format(date);
-}
-
-/** Accepts 1, "1", "Term 1" and any non-numeric label without inventing "Term ...". */
-function formatTerm(term: number | string): string {
-  const value = String(term ?? '').trim();
-  if (/^[123]$/.test(value) || /^Term\s+[123]$/i.test(value)) {
-    return `Term ${value.replace(/^Term\s+/i, '')}`;
-  }
-  return value || 'Term not specified';
-}
-
-const TERM_ORDER = ['Term 1', 'Term 2', 'Term 3'];
-
-interface GradeMatrixCell {
-  grade: StudentSubjectGrade;
-  subject: string;
-}
-
-interface GradeMatrixRow {
-  key: string;
-  label: string;
-  cells: Record<string, GradeMatrixCell>;
-}
-
-interface GradeMatrix {
-  year: number;
-  terms: string[];
-  rows: GradeMatrixRow[];
-}
-
-/** Groups grades into one subject × term matrix per academic year. */
-function buildGradeMatrices(grades: StudentSubjectGrade[], subjects: SubjectOption[]): GradeMatrix[] {
-  const rowsByYear = new Map<number, Map<string, GradeMatrixRow>>();
-  const termsByYear = new Map<number, Set<string>>();
-
-  for (const grade of grades) {
-    const year = grade.academicYear ?? grade.year ?? 0;
-    const term = formatTerm(grade.term);
-    const label = gradeSubjectLabel(grade, subjects);
-    const key = (gradeSubjectIdFor(grade, subjects) ?? label).toLowerCase();
-
-    let rows = rowsByYear.get(year);
-    if (!rows) {
-      rows = new Map();
-      rowsByYear.set(year, rows);
-    }
-    let row = rows.get(key);
-    if (!row) {
-      row = { key, label, cells: {} };
-      rows.set(key, row);
-    }
-    row.cells[term] = { grade, subject: label };
-
-    let terms = termsByYear.get(year);
-    if (!terms) {
-      terms = new Set();
-      termsByYear.set(year, terms);
-    }
-    terms.add(term);
-  }
-
-  const termRank = (term: string) => {
-    const index = TERM_ORDER.indexOf(term);
-    return index === -1 ? TERM_ORDER.length : index;
-  };
-
-  return [...rowsByYear.entries()]
-    .map(([year, rows]) => ({
-      year,
-      terms: [...(termsByYear.get(year) ?? [])].sort(
-        (a, b) => termRank(a) - termRank(b) || a.localeCompare(b),
-      ),
-      rows: [...rows.values()].sort((a, b) => a.label.localeCompare(b.label)),
-    }))
-    .sort((a, b) => b.year - a.year);
 }
 
 // "one" -> "Cohort One"
@@ -1177,11 +1061,11 @@ type DeletableSectionType =
   | 'sc-participation';
 
 interface DeleteRequest {
-  kind: 'student' | 'section' | 'grade';
+  kind: 'student' | 'section';
   title: string;
   description: string;
   sectionType?: DeletableSectionType;
-  recordId?: string | number;
+  recordId?: number;
 }
 
 function DeleteConfirmationModal({
@@ -1283,18 +1167,14 @@ export function StudentPage({ studentId: explicitId }: { studentId?: string }) {
   const subjectQuery = useQuery(queryOptionFactories.subjects());
   const subjectsList = useMemo(() => normalizeSubjects(subjectQuery.data), [subjectQuery.data]);
   const canManageGrades = session.data?.role !== 'user_admin' && session.data?.role !== undefined;
-  const canEditGrades =
-    canManageGrades && !subjectQuery.isLoading && !subjectQuery.isError && subjectsList.length > 0;
 
   const [editor, setEditor] = useState<{
     type: EditorType;
     record?: ParticipationRecord;
   } | null>(null);
-  const [gradeBatchOpen, setGradeBatchOpen] = useState(false);
+  const [gradeEditor, setGradeEditor] = useState<StudentSubjectGrade | null | undefined>(undefined);
   const [gradeError, setGradeError] = useState<string | null>(null);
-  const [gradeBatchSaving, setGradeBatchSaving] = useState(false);
-  const [gradeResults, setGradeResults] = useState<Record<string, { ok: boolean; message: string }>>({});
-  const [gradeForm, setGradeForm] = useState<GradeFormState>({ year: '', term: '', values: {}, baseline: {} });
+  const [gradeForm, setGradeForm] = useState({ year: '', subject: '', term: '', grade: '' });
 
   const query = useQuery({
     ...queryOptionFactories.student(id),
@@ -1405,7 +1285,6 @@ export function StudentPage({ studentId: explicitId }: { studentId?: string }) {
   const hasAge = calculatedAge !== null && calculatedAge !== undefined;
 
   const participations = extractParticipations(student);
-  const gradeMatrices = buildGradeMatrices(student.grades ?? [], subjectsList);
   const programmes = [
     ...new Set(participations.map((p) => (p.program === 'SC' ? 'STEM Camps' : p.program))),
   ];
@@ -1494,128 +1373,48 @@ export function StudentPage({ studentId: explicitId }: { studentId?: string }) {
     }
   }
 
-  function existingGradeFor(year: number, term: string, subjectId: string): StudentSubjectGrade | undefined {
-    return (student.grades ?? []).find(
-      (grade) =>
-        (grade.academicYear ?? grade.year) === year &&
-        formatTerm(grade.term) === term &&
-        gradeSubjectIdFor(grade, subjectsList) === subjectId,
-    );
-  }
-
-  function gradesForTerm(year: string, term: string): Record<string, string> {
-    if (!year || !term) return {};
-    const selectedYear = Number(year);
-    return Object.fromEntries((student.grades ?? [])
-      .filter((grade) => (grade.academicYear ?? grade.year) === selectedYear && formatTerm(grade.term) === term)
-      .map((grade) => {
-        const subjectId = gradeSubjectIdFor(grade, subjectsList);
-        return subjectId ? [subjectId, grade.grade] : ['', ''];
-      })
-      .filter(([subjectId]) => Boolean(subjectId)));
-  }
-
-  function gradeChanges(form: GradeFormState): GradeChange[] {
-    const year = Number(form.year);
-    if (!Number.isInteger(year) || year < 1900 || year > 9999 || !['Term 1', 'Term 2', 'Term 3'].includes(form.term)) {
-      return [];
-    }
-    return subjectsList.flatMap((subject) => {
-      const selected = form.values[subject.id] ?? '';
-      const saved = form.baseline[subject.id] ?? '';
-      if (selected === saved) return [];
-      return [{
-        subject,
-        selectedGrade: selected ? (selected as LetterGrade) : null,
-        existing: existingGradeFor(year, form.term, subject.id),
-      }];
-    });
-  }
-
-  const pendingGradeChanges = gradeBatchOpen ? gradeChanges(gradeForm).length : 0;
-
-  function openGradeBatch(target?: { year: number; term: string }) {
-    if (!canEditGrades) return;
+  function openGradeEditor(record?: StudentSubjectGrade) {
     setGradeError(null);
-    setGradeResults({});
-    const year = String(target?.year ?? gradeMatrices[0]?.year ?? new Date().getFullYear());
-    const term = target?.term ?? '';
-    const baseline = gradesForTerm(year, term);
-    setGradeForm({ year, term, values: { ...baseline }, baseline });
-    setGradeBatchOpen(true);
+    setGradeForm(record
+      ? {
+        year: String(record.academicYear ?? record.year ?? ''),
+        subject: record.subjectId ?? subjectsList.find((subject) => subject.name === record.subject)?.id ?? '',
+        term: String(record.term).startsWith('Term ') ? String(record.term).replace('Term ', '') : String(record.term),
+        grade: record.grade,
+      }
+      : { year: '', subject: '', term: '', grade: '' });
+    setGradeEditor(record ?? null);
   }
 
-  function requestCloseGradeBatch() {
-    if (gradeBatchSaving) return;
-    if (gradeChanges(gradeForm).length > 0 && !window.confirm('Discard your unsaved grade changes?')) return;
-    setGradeBatchOpen(false);
-    setGradeError(null);
-    setGradeResults({});
-  }
-
-  function changeGradeYearOrTerm(field: 'year' | 'term', value: string) {
-    if (gradeBatchSaving) return;
-    if (
-      gradeChanges(gradeForm).length > 0 &&
-      !window.confirm('Changing the academic year or term will discard your unsaved grade entries. Continue?')
-    ) {
-      // Force a re-render so the controlled year/term control reverts to the saved value.
-      setGradeForm((current) => ({ ...current }));
-      return;
-    }
-    const next = { ...gradeForm, [field]: value };
-    const baseline = gradesForTerm(next.year, next.term);
-    setGradeForm({ ...next, values: { ...baseline }, baseline });
-    setGradeResults({});
-    setGradeError(null);
-  }
-
-  async function submitGradeBatch(event: FormEvent) {
+  async function submitGrade(event: FormEvent) {
     event.preventDefault();
     setGradeError(null);
     const year = Number(gradeForm.year);
-    if (!Number.isInteger(year) || year < 1900 || year > 9999 || !['Term 1', 'Term 2', 'Term 3'].includes(gradeForm.term)) {
-      setGradeError('Enter a valid academic year and term.');
+    const term = Number(gradeForm.term);
+    if (!Number.isInteger(year) || year < 1900 || year > 9999 || !gradeForm.subject || ![1, 2, 3].includes(term) || !'ABCDEF'.includes(gradeForm.grade)) {
+      setGradeError('Enter an academic year, subject, term and grade.');
       return;
     }
-    const entries = gradeChanges(gradeForm);
-    if (entries.length === 0) {
-      setGradeError('Choose at least one grade that is new, changed, or cleared.');
+    const termValue = `Term ${term}` as 'Term 1' | 'Term 2' | 'Term 3';
+    const duplicate = (student.grades ?? []).some((grade) =>
+      grade.id !== gradeEditor?.id &&
+      (grade.academicYear ?? grade.year) === year &&
+      (grade.subjectId ?? subjectsList.find((subject) => subject.name === grade.subject)?.id) === gradeForm.subject &&
+      (String(grade.term).startsWith('Term ') ? String(grade.term) : `Term ${grade.term}`) === termValue,
+    );
+    if (duplicate) {
+      setGradeError('A grade already exists for this student, subject, year and term.');
       return;
     }
-
-    setGradeBatchSaving(true);
-    setGradeResults({});
     try {
-      const results = await Promise.all(entries.map(async ({ subject, selectedGrade, existing }) => {
-        try {
-          if (selectedGrade === null) {
-            if (!existing) return [subject.id, { ok: false, message: 'No saved grade to delete.' }] as const;
-            await deleteGrade.mutateAsync({ studentId: student.id, id: existing.id });
-            return [subject.id, { ok: true, message: 'Deleted' }] as const;
-          }
-          const payload = { academicYear: year, subjectId: subject.id, term: gradeForm.term as 'Term 1' | 'Term 2' | 'Term 3', grade: selectedGrade };
-          await saveGrade.mutateAsync({
-            studentId: student.id,
-            id: existing?.id,
-            payload: existing ? payload : { studentId: student.id, ...payload },
-          });
-          return [subject.id, { ok: true, message: 'Saved' }] as const;
-        } catch (err) {
-          return [subject.id, { ok: false, message: err instanceof Error && err.message ? err.message : 'Could not save this grade.' }] as const;
-        }
-      }));
-      setGradeResults(Object.fromEntries(results));
-      setGradeForm((current) => {
-        const baseline = { ...current.baseline };
-        for (const [subjectId, result] of results) {
-          if (result.ok) baseline[subjectId] = current.values[subjectId] ?? '';
-        }
-        return { ...current, baseline };
+      await saveGrade.mutateAsync({
+        studentId: student.id,
+        id: gradeEditor?.id,
+        payload: { studentId: student.id, academicYear: year, subjectId: gradeForm.subject, term: termValue, grade: gradeForm.grade as 'A' | 'B' | 'C' | 'D' | 'E' | 'F' },
       });
-      await queryClient.invalidateQueries({ queryKey: queryOptionFactories.student(student.id).queryKey });
-    } finally {
-      setGradeBatchSaving(false);
+      setGradeEditor(undefined);
+    } catch (err) {
+      setGradeError(err instanceof Error && err.message ? err.message : 'The grade could not be saved. Try again.');
     }
   }
 
@@ -1624,12 +1423,11 @@ export function StudentPage({ studentId: explicitId }: { studentId?: string }) {
 
   function openDelete(request: DeleteRequest) {
     setDeleteError(null);
-    if (request.kind === 'grade') setGradeError(null);
     setDeleteRequest(request);
   }
 
   function closeDeleteConfirmation() {
-    if (deleteStudent.isPending || deleteSection.isPending || deleteGrade.isPending) return;
+    if (deleteStudent.isPending || deleteSection.isPending) return;
     setDeleteRequest(null);
     setDeleteError(null);
   }
@@ -1643,16 +1441,6 @@ export function StudentPage({ studentId: explicitId }: { studentId?: string }) {
         await deleteStudent.mutateAsync(student.id);
         setDeleteRequest(null);
         navigate(returnTo);
-        return;
-      }
-
-      if (deleteRequest.kind === 'grade') {
-        if (deleteRequest.recordId === undefined) {
-          throw new Error('The grade to delete is unavailable.');
-        }
-        await deleteGrade.mutateAsync({ studentId: student.id, id: deleteRequest.recordId });
-        setGradeError(null);
-        setDeleteRequest(null);
         return;
       }
 
@@ -1715,8 +1503,8 @@ export function StudentPage({ studentId: explicitId }: { studentId?: string }) {
               isDateOfBirthMissing
                 ? 'Date of birth not recorded'
                 : student.dateOfBirth
-                ? `Born ${formatDate(student.dateOfBirth)}`
-                : 'Date of birth not recorded'
+                  ? `Born ${formatDate(student.dateOfBirth)}`
+                  : 'Date of birth not recorded'
             }
             accent="blue"
           />
@@ -1851,101 +1639,32 @@ export function StudentPage({ studentId: explicitId }: { studentId?: string }) {
               <Heading>Subject grades</Heading>
               <p className="mt-1 text-[11px] text-muted">Academic results recorded by subject, year and term.</p>
             </div>
-            {canManageGrades && (
-              <SectionAction
-                label="Add or edit term grades"
-                onClick={() => openGradeBatch()}
-                disabled={!canEditGrades}
-                title={
-                  subjectQuery.isError
-                    ? 'Subjects could not be loaded'
-                    : subjectsList.length === 0
-                      ? 'No subjects are available'
-                      : undefined
-                }
-              />
-            )}
+            {canManageGrades && <SectionAction label="Add grade" onClick={() => openGradeEditor()} />}
           </div>
           {subjectQuery.isLoading ? (
             <p className="py-4 text-[12px] text-muted">Loading subjects…</p>
           ) : subjectQuery.isError ? (
             <Notice variant="err" title="Subjects unavailable"><p>{subjectQuery.error instanceof Error ? subjectQuery.error.message : 'The subject list could not be loaded.'}</p></Notice>
           ) : null}
-          {gradeMatrices.length ? (
-            <div className="space-y-5">
-              {gradeMatrices.map((matrix) => (
-                <div key={matrix.year}>
-                  <h3 className="mb-2 text-[13px] font-semibold text-ink">
-                    Academic year {matrix.year}
-                  </h3>
-                  <TableWrap>
-                    <Table>
-                      <thead>
-                        <tr>
-                          <Th scope="col">Subject</Th>
-                          {matrix.terms.map((term) => (
-                            <Th key={term} scope="col">
-                              <div className="flex items-center justify-between gap-3">
-                                <span>{term}</span>
-                                {canEditGrades && (
-                                  <button
-                                    type="button"
-                                    aria-label={`Edit grades for ${matrix.year} ${term}`}
-                                    className="text-[10px] font-semibold normal-case tracking-normal text-vf-blue hover:underline"
-                                    onClick={() => openGradeBatch({ year: matrix.year, term })}
-                                  >
-                                    Edit
-                                  </button>
-                                )}
-                              </div>
-                            </Th>
-                          ))}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {matrix.rows.map((row) => (
-                          <Tr key={row.key}>
-                            <Td className="font-medium text-ink">{row.label}</Td>
-                            {matrix.terms.map((term) => {
-                              const cell = row.cells[term];
-                              if (!cell) {
-                                return <Td key={term}><Blank /></Td>;
-                              }
-                              return (
-                                <Td key={term}>
-                                  <div className="inline-flex items-center gap-2">
-                                    <strong className="text-[13px] text-ink">{cell.grade.grade}</strong>
-                                    {canManageGrades && (
-                                      <button
-                                        type="button"
-                                        aria-label={`Delete ${matrix.year} ${term} ${row.label} grade`}
-                                        className="text-[11px] font-semibold text-muted hover:text-vf-red hover:underline"
-                                        onClick={() =>
-                                          openDelete({
-                                            kind: 'grade',
-                                            title: 'Delete subject grade?',
-                                            description: `This will permanently delete the ${matrix.year} ${term} ${row.label} grade.`,
-                                            recordId: cell.grade.id,
-                                          })
-                                        }
-                                      >
-                                        Delete
-                                      </button>
-                                    )}
-                                  </div>
-                                </Td>
-                              );
-                            })}
-                          </Tr>
-                        ))}
-                      </tbody>
-                    </Table>
-                  </TableWrap>
-                </div>
-              ))}
-            </div>
+          {(student.grades ?? []).length ? (
+            <TableWrap>
+              <Table>
+                <thead><tr><Th>Academic year</Th><Th>Term</Th><Th>Subject</Th><Th>Grade</Th>{canManageGrades && <Th>Actions</Th>}</tr></thead>
+                <tbody>{[...(student.grades ?? [])].sort((a, b) => (b.academicYear ?? b.year ?? 0) - (a.academicYear ?? a.year ?? 0)).map((grade) => {
+                  const year = grade.academicYear ?? grade.year ?? '';
+                  const term = String(grade.term).startsWith('Term ') ? String(grade.term) : `Term ${grade.term}`;
+                  const subjectLabel = typeof grade.subject === 'string'
+                    ? grade.subject
+                    : grade.subject?.name ?? grade.subject?.subject;
+                  const subject = subjectLabel ?? subjectsList.find((option) => option.id === grade.subjectId)?.name ?? grade.subjectId ?? '—';
+                  return <Tr key={grade.id}><Td>{year}</Td><Td>{term}</Td><Td>{subject}</Td><Td className="font-semibold">{grade.grade}</Td>
+                    {canManageGrades && <Td><div className="flex gap-3"><button type="button" className="text-[12px] font-semibold text-vf-blue hover:underline" onClick={() => openGradeEditor(grade)}>Edit</button><button type="button" className="text-[12px] font-semibold text-vf-red hover:underline" disabled={deleteGrade.isPending} onClick={async () => { if (!window.confirm(`Delete the ${year} ${term} ${subject} grade?`)) return; try { await deleteGrade.mutateAsync({ studentId: student.id, id: grade.id }); } catch (err) { setGradeError(err instanceof Error && err.message ? err.message : 'The grade could not be deleted.'); } }}>Delete</button></div></Td>}
+                  </Tr>;
+                })}</tbody>
+              </Table>
+            </TableWrap>
           ) : <p className="rounded-[7px] border border-dashed border-line p-4 text-[12px] text-muted">No subject grades recorded.</p>}
-          {gradeError && !gradeBatchOpen && <div className="mt-3"><Notice variant="err" title="Grade change failed"><p>{gradeError}</p></Notice></div>}
+          {gradeError && gradeEditor === undefined && <div className="mt-3"><Notice variant="err" title="Grade change failed"><p>{gradeError}</p></Notice></div>}
         </Card>
 
         {/* Enrolment history */}
@@ -2077,119 +1796,19 @@ export function StudentPage({ studentId: explicitId }: { studentId?: string }) {
         />
       )}
 
-      {gradeBatchOpen && (
-        <ModalShell title="Add or edit term grades" onClose={requestCloseGradeBatch}>
-          <form onSubmit={submitGradeBatch}>
-            <div className="max-h-[65vh] space-y-4 overflow-y-auto p-5">
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <label className="text-[12px] font-semibold text-ink">
-                  Academic year
-                  <input
-                    required
-                    type="number"
-                    min="1900"
-                    max="9999"
-                    step="1"
-                    disabled={gradeBatchSaving}
-                    value={gradeForm.year}
-                    onChange={(e) => changeGradeYearOrTerm('year', e.target.value)}
-                    className={inputClass}
-                  />
-                </label>
-                <label className="text-[12px] font-semibold text-ink">
-                  Term
-                  <select
-                    required
-                    disabled={gradeBatchSaving}
-                    value={gradeForm.term}
-                    onChange={(e) => changeGradeYearOrTerm('term', e.target.value)}
-                    className={inputClass}
-                  >
-                    <option value="">Select a term</option>
-                    {['Term 1', 'Term 2', 'Term 3'].map((term) => (
-                      <option key={term} value={term}>{term}</option>
-                    ))}
-                  </select>
-                </label>
-              </div>
-              {subjectQuery.isError && <Notice variant="err" title="Subjects unavailable"><p>{subjectQuery.error instanceof Error ? subjectQuery.error.message : 'The subject list could not be loaded.'}</p></Notice>}
-              {!subjectQuery.isError && !subjectQuery.isLoading && subjectsList.length === 0 && <Notice variant="warn" title="No subjects available"><p>The subject catalog is empty, so grades cannot be entered.</p></Notice>}
-              {!gradeForm.term && !subjectQuery.isError && subjectsList.length > 0 && (
-                <p className="text-[12px] text-muted">
-                  Choose a term to load any saved grades and enter new ones. Clearing a saved grade removes it.
-                </p>
-              )}
-              {pendingGradeChanges > 0 && (
-                <p className="text-[12px] font-semibold text-vf-blue">
-                  {pendingGradeChanges} {pendingGradeChanges === 1 ? 'change' : 'changes'} ready to save
-                </p>
-              )}
-              {subjectsList.length > 0 && (
-                <div className="overflow-hidden rounded-[7px] border border-line">
-                  <div className="grid grid-cols-[minmax(0,1fr)_7rem] gap-3 bg-paper px-3 py-2 text-[11px] font-semibold text-muted">
-                    <span>Subject</span>
-                    <span>Grade</span>
-                  </div>
-                  {subjectsList.map((subject) => {
-                    const result = gradeResults[subject.id];
-                    const savedGrade = gradeForm.baseline[subject.id];
-                    return (
-                      <div key={subject.id} className="grid grid-cols-[minmax(0,1fr)_7rem] items-center gap-3 border-t border-line px-3 py-2.5">
-                        <div>
-                          <div className="text-[12px] font-medium text-ink">{subject.name}</div>
-                          {result && (
-                            <div className={`mt-1 text-[11px] ${result.ok ? 'text-vf-green' : 'text-vf-red'}`}>
-                              {result.message}
-                            </div>
-                          )}
-                          {savedGrade && (
-                            <div className="mt-1 text-[11px] text-muted">Saved: {savedGrade}</div>
-                          )}
-                        </div>
-                        <select
-                          aria-label={`Grade for ${subject.name}`}
-                          value={gradeForm.values[subject.id] ?? ''}
-                          disabled={!gradeForm.term || subjectQuery.isLoading || subjectQuery.isError || gradeBatchSaving}
-                          onChange={(e) => {
-                            setGradeForm((current) => ({
-                              ...current,
-                              values: { ...current.values, [subject.id]: e.target.value },
-                            }));
-                            setGradeResults((current) => {
-                              const next = { ...current };
-                              delete next[subject.id];
-                              return next;
-                            });
-                          }}
-                          className={inputClass}
-                        >
-                          <option value="">—</option>
-                          {'ABCDEF'.split('').map((grade) => (
-                            <option key={grade} value={grade}>{grade}</option>
-                          ))}
-                        </select>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-              {gradeError && <Notice variant="err" title="Grades not saved"><p>{gradeError}</p></Notice>}
-              {Object.values(gradeResults).some((result) => !result.ok) && (
-                <Notice variant="warn" title="Some grades were not saved">
-                  <p>
-                    {Object.values(gradeResults).filter((result) => result.ok).length} saved,{' '}
-                    {Object.values(gradeResults).filter((result) => !result.ok).length} failed.
-                    Correct the failed subjects and submit again.
-                  </p>
-                </Notice>
-              )}
-              {Object.values(gradeResults).length > 0 && Object.values(gradeResults).every((result) => result.ok) && (
-                <Notice variant="info" title="Grades saved">
-                  <p>{Object.values(gradeResults).length} {Object.values(gradeResults).length === 1 ? 'grade' : 'grades'} saved.</p>
-                </Notice>
-              )}
+      {gradeEditor !== undefined && (
+        <ModalShell title={`${gradeEditor ? 'Edit' : 'Add'} subject grade`} onClose={() => { if (!saveGrade.isPending) { setGradeEditor(undefined); setGradeError(null); } }}>
+          <form onSubmit={submitGrade}>
+            <div className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2">
+              <label className="text-[12px] font-semibold text-ink">Academic year<input required type="number" min="1900" max="9999" step="1" value={gradeForm.year} onChange={(e) => setGradeForm({ ...gradeForm, year: e.target.value })} className={inputClass} /></label>
+              <label className="text-[12px] font-semibold text-ink">Subject<select required value={gradeForm.subject} onChange={(e) => setGradeForm({ ...gradeForm, subject: e.target.value })} className={inputClass}><option value="">Select a subject</option>{subjectsList.map((subject) => <option key={subject.id} value={subject.id}>{subject.name}</option>)}</select></label>
+              <label className="text-[12px] font-semibold text-ink">Term<select required value={gradeForm.term} onChange={(e) => setGradeForm({ ...gradeForm, term: e.target.value })} className={inputClass}><option value="">Select a term</option>{[1, 2, 3].map((term) => <option key={term} value={term}>Term {term}</option>)}</select></label>
+              <label className="text-[12px] font-semibold text-ink">Grade<select required value={gradeForm.grade} onChange={(e) => setGradeForm({ ...gradeForm, grade: e.target.value })} className={inputClass}><option value="">Select a grade</option>{'ABCDEF'.split('').map((grade) => <option key={grade} value={grade}>{grade}</option>)}</select></label>
+              {subjectQuery.isError && <div className="sm:col-span-2"><Notice variant="err" title="Subjects unavailable"><p>Reload the page to retry loading the subject catalog.</p></Notice></div>}
+              {!subjectQuery.isError && !subjectQuery.isLoading && subjectsList.length === 0 && <div className="sm:col-span-2"><Notice variant="warn" title="No subjects available"><p>The subject catalog is empty, so a grade cannot be added.</p></Notice></div>}
+              {gradeError && <div className="sm:col-span-2"><Notice variant="err" title="Grade not saved"><p>{gradeError}</p></Notice></div>}
             </div>
-            <ModalFooter onCancel={requestCloseGradeBatch} saving={gradeBatchSaving} submitLabel="Save grades" />
+            <ModalFooter onCancel={() => { setGradeEditor(undefined); setGradeError(null); }} saving={saveGrade.isPending} submitLabel={gradeEditor ? 'Save changes' : 'Add grade'} />
           </form>
         </ModalShell>
       )}
@@ -2197,7 +1816,7 @@ export function StudentPage({ studentId: explicitId }: { studentId?: string }) {
       {deleteRequest && (
         <DeleteConfirmationModal
           request={deleteRequest}
-          pending={deleteStudent.isPending || deleteSection.isPending || deleteGrade.isPending}
+          pending={deleteStudent.isPending || deleteSection.isPending}
           error={deleteError}
           onCancel={closeDeleteConfirmation}
           onConfirm={confirmDelete}

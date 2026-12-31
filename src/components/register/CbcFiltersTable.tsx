@@ -4,6 +4,7 @@ import { Cell } from '../ui/primitives';
 import { Table, TableWrap, Td, TdNum, Th, Tr } from '../ui/table';
 import { Eye, Trash2Icon } from 'lucide-react'
 import { fmtDate, properNoun } from '../../lib/format';
+import { MissingDobBadge } from './MissingDobBadge';
 
 const DISPLAY_COLS: Array<{
   k: keyof CbcParticipationRow;
@@ -51,10 +52,17 @@ export function CbcFiltersTable({
                 <Td>
                   <span className="inline-flex items-center gap-2">
                     {`${r.firstName} ${r.lastName}`}
+                    <MissingDobBadge missing={r.isDateOfBirthMissing} />
                   </span>
                 </Td>
                 <Td>
-                  <Cell value={fmtDate(r.dateOfBirth)} />
+                  <Cell
+                    value={
+                      r.isDateOfBirthMissing === true
+                        ? null
+                        : fmtDate(r.dateOfBirth)
+                    }
+                  />
                 </Td>
                 <Td>
                   <Cell value={r.country} />
