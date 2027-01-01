@@ -379,6 +379,7 @@ function SectionAction({
 
 const sectionFields: Record<SectionEditorType, FormField[]> = {
   'ascg-profile': [
+    { name: 'examCode', label: 'Exam code' },
     { name: 'schoolId', label: 'School', type: 'school' },
     { name: 'fatherFirstName', label: 'Father first name' },
     { name: 'fatherLastName', label: 'Father last name' },
@@ -833,6 +834,7 @@ function SectionFormModal({
       switch (type) {
         case 'ascg-profile': {
           const payload: AscgProfilePayload = {
+            examCode: optionalString('examCode'),
             schoolId: optionalString('schoolId'),
             fatherFirstName: optionalString('fatherFirstName'),
             fatherLastName: optionalString('fatherLastName'),
@@ -1331,6 +1333,7 @@ export function StudentPage({ studentId: explicitId }: { studentId?: string }) {
 
   const academicInfo = ascg
     ? [
+      { label: 'Exam code', value: ascg.examCode },
       { label: 'Specialization', value: ascg.specialization },
       { label: 'Favourite subject', value: ascg.favouriteSubject },
       { label: 'Most difficult subject', value: ascg.mostDifficultSubject },
@@ -1712,6 +1715,7 @@ export function StudentPage({ studentId: explicitId }: { studentId?: string }) {
                         <tr>
                           <Th>Year</Th>
                           {program === 'ASCG' && <Th>School</Th>}
+                          {program === 'ASCG' && <Th>School code</Th>}
                           {program === 'ASCG' && <Th>Class</Th>}
                           {program === 'CBC' && <Th>Track</Th>}
                           {program === 'SC' && <Th>Camp Type</Th>}
@@ -1725,6 +1729,7 @@ export function StudentPage({ studentId: explicitId }: { studentId?: string }) {
                             {program === 'ASCG' && (
                               <>
                                 <Td>{formatValue(record.venue)}</Td>
+                                <Td>{formatValue(record.raw.schoolCode)}</Td>
                                 <Td>{formatValue(record.raw.class)}</Td>
                               </>
                             )}
