@@ -667,6 +667,7 @@ export interface ASCGParticipation {
   year: number;
   schoolName: string | null;
   schoolCode?: string | null;
+  examCode?: string | null;
 }
 
 export interface CBCParticipation {
